@@ -1,0 +1,46 @@
+# Render Blueprint for the smyjemeto.cz backend (FastAPI).
+# Render → New → Blueprint → pick this repo. Render reads this file automatically.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: smyjemeto-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    autoDeploy: true
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+
+      # ---- Required: app crashes on boot without these ----
+      # MongoDB connection string (use MongoDB Atlas free M0 — Render has no managed Mongo).
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: smyjemeto
+      # JWT signing secret for admin auth — Render generates a strong random value.
+      - key: JWT_SECRET
+        generateValue: true
+
+      # ---- Admin login (set a real password!) ----
+      - key: ADMIN_EMAIL
+        value: admin@smyjemeto.cz
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # ---- CORS: leave unset for testing (defaults to "*"). For production set the
+      #      Vercel URL, e.g. https://smyjemeto.vercel.app ----
+      - key: CORS_ORIGINS
+        sync: false
+
+      # ---- Optional: Resend e-mail. If RESEND_API_KEY is empty, e-mails are skipped
+      #      and leads are still saved. ----
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SENDER_EMAIL
+        value: onboarding@resend.dev
+      - key: BUSINESS_EMAIL
+        sync: false

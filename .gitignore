@@ -90,3 +90,7 @@ credentials.json
 *.key
 .credentials
 frontend/node_modules/.cache/default-development/9.pack
+
+# Keep committed example env templates (override the .env.* rule above)
+!.env.example
+!**/.env.example

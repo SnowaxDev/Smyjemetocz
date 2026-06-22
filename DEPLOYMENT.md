@@ -1,0 +1,151 @@
+# Nasazení smyjemeto.cz — Frontend (Vercel) + Backend (Render)
+
+Architektura test serveru:
+
+```
+ Návštěvník ──▶ Vercel (React SPA)  ──HTTPS /api──▶  Render (FastAPI)  ──▶  MongoDB Atlas
+                REACT_APP_BACKEND_URL                  uvicorn server:app        (free M0)
+```
+
+Pořadí nasazení: **1) MongoDB → 2) Backend (Render) → 3) Frontend (Vercel)**.
+Frontend potřebuje znát URL backendu, proto jde až jako poslední.
+
+---
+
+## 0. Prerekvizity
+
+- Repo na GitHubu (tento projekt).
+- Účet na [MongoDB Atlas](https://www.mongodb.com/atlas) (zdarma).
+- Účet na [Render](https://render.com) (zdarma).
+- Účet na [Vercel](https://vercel.com) (zdarma).
+- *(Volitelně)* [Resend](https://resend.com) API klíč pro odesílání e-mailů. Bez něj
+  se poptávky normálně ukládají, jen se neposílá e-mail.
+
+---
+
+## 1. MongoDB Atlas (databáze)
+
+1. Vytvoř free **M0** cluster.
+2. **Database Access** → vytvoř uživatele (jméno + heslo).
+3. **Network Access** → Add IP → `0.0.0.0/0` (povolit odkudkoli — pro test server OK).
+4. **Connect → Drivers** → zkopíruj connection string, např.:
+   ```
+   mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   ```
+   Tohle bude `MONGO_URL`. Heslo v URL nahraď skutečným.
+
+---
+
+## 2. Backend na Render
+
+V repu je připravený **`render.yaml`** (Blueprint) a slim **`backend/requirements-render.txt`**
+(jen závislosti, které backend reálně potřebuje — bez emergent balíků z původního
+`requirements.txt`, které by se na Renderu nenainstalovaly).
+
+### Varianta A — Blueprint (doporučeno)
+1. Render → **New → Blueprint** → vyber tento repozitář.
+2. Render načte `render.yaml` a vytvoří službu `smyjemeto-api`.
+3. Doplň proměnné označené „set in dashboard“:
+   - `MONGO_URL` — z kroku 1
+   - `ADMIN_PASSWORD` — silné heslo pro admin
+   - *(volitelné)* `RESEND_API_KEY`, `BUSINESS_EMAIL`
+   - `CORS_ORIGINS` — pro test nech prázdné (default `*`)
+   - `JWT_SECRET` se vygeneruje automaticky, `DB_NAME=smyjemeto` je předvyplněné.
+4. **Apply / Deploy.**
+
+### Varianta B — ručně (New → Web Service)
+- **Root Directory:** `backend`
+- **Runtime:** Python
+- **Build Command:** `pip install -r requirements-render.txt`
+- **Start Command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
+- **Health Check Path:** `/api/health`
+- Přidej stejné env proměnné jako výše (viz `backend/.env.example`).
+
+### Ověření backendu
+Po deployi otevři:
+```
+https://<tvuj-backend>.onrender.com/api/health      → {"status":"healthy", ...}
+https://<tvuj-backend>.onrender.com/api/            → {"service":"smyjemeto.cz","status":"ok"}
+```
+> Pozn.: Free plán Renderu službu po nečinnosti uspí — první request po probuzení
+> trvá ~30–60 s. To je normální.
+
+Zkopíruj si **URL backendu** (např. `https://smyjemeto-api.onrender.com`) — bez lomítka na konci.
+
+---
+
+## 3. Frontend na Vercel
+
+V repu je připravený **`frontend/vercel.json`** (SPA rewrites, aby fungovalo
+client-side routování jako `/sluzby`, `/admin`, atd.).
+
+1. Vercel → **Add New → Project** → vyber tento repozitář.
+2. **Root Directory:** nastav na `frontend` (důležité — projekt je v podsložce).
+3. Framework Preset se detekuje jako *Create React App* (build `yarn build`, output `build`).
+4. **Environment Variables** → přidej:
+   | Name | Value |
+   |------|-------|
+   | `REACT_APP_BACKEND_URL` | URL backendu z kroku 2, např. `https://smyjemeto-api.onrender.com` |
+   > Bez lomítka na konci. Aplikace volá `${REACT_APP_BACKEND_URL}/api/...`.
+5. **Deploy.**
+
+### Ověření frontendu
+- Otevři přidělenou Vercel URL (např. `https://smyjemeto.vercel.app`).
+- Projdi stránky, odešli testovací poptávku na `/poptavka`.
+- Přihlas se do administrace na `/admin/login` (údaje = `ADMIN_EMAIL` + `ADMIN_PASSWORD`).
+
+---
+
+## 4. Propojení / CORS
+
+Backend i s defaultem `CORS_ORIGINS=*` funguje — frontend se autentizuje přes
+`Authorization: Bearer` token (žádné cookies), takže wildcard je pro test bezpečný.
+
+Pro produkci nastav na Renderu `CORS_ORIGINS` na konkrétní Vercel doménu, např.:
+```
+CORS_ORIGINS=https://smyjemeto.vercel.app
+```
+(více domén odděl čárkou). Po změně backend redeployni.
+
+---
+
+## 5. Lokální spuštění (volitelné)
+
+**Backend:**
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-render.txt
+cp .env.example .env      # a vyplň MONGO_URL, JWT_SECRET, ADMIN_PASSWORD
+uvicorn server:app --reload --port 8000
+```
+
+**Frontend:**
+```bash
+cd frontend
+yarn install
+cp .env.example .env       # REACT_APP_BACKEND_URL=http://localhost:8000
+yarn start
+```
+
+---
+
+## 6. Rychlý test-checklist
+
+- [ ] `GET /api/health` na Renderu vrací `healthy`
+- [ ] Homepage na Vercelu se načte, obrázky a fonty OK
+- [ ] Odeslání poptávky `/poptavka` → success obrazovka (a lead v adminu)
+- [ ] `/admin/login` → přihlášení funguje, poptávka je vidět v seznamu
+- [ ] `/robots.txt` a `/sitemap.xml` se otevřou
+- [ ] Sdílení odkazu (WhatsApp/FB) ukáže náhled (Open Graph)
+
+---
+
+## Poznámky
+
+- **Kontakty (telefon, WhatsApp, IČO)** jsou zatím placeholdery v
+  `frontend/src/data/content.js` — až je doplníš, redeploy Vercelu je promítne.
+- Původní `backend/requirements.txt` (emergent prostředí) zůstává zachovaný;
+  pro Render se používá jen `backend/requirements-render.txt`.
+- Integrační testy v `backend/tests/` cílí na starší otevřený endpoint a vyžadují
+  běžící server + DB; pro běh webu nejsou potřeba.
