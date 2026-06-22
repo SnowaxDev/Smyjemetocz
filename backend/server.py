@@ -10,6 +10,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import logging
 import asyncio
+import re
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Literal
 import uuid
@@ -306,7 +307,7 @@ async def admin_list_leads(
     if status and status != "all":
         query["status"] = status
     if q:
-        regex = {"$regex": q, "$options": "i"}
+        regex = {"$regex": re.escape(q), "$options": "i"}
         query["$or"] = [{"phone": regex}, {"email": regex}, {"name": regex}, {"city": regex}, {"message": regex}]
     docs = await db.leads.find(query, {"_id": 0}).sort("created_at", -1).to_list(limit)
     return docs

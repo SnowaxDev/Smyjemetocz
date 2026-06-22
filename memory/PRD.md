@@ -29,14 +29,22 @@ User uploaded three Czech blueprint markdown files (MVP master prompt, UI/motion
 - SVG wave dividers, Framer Motion blur-fade, custom Before/After slider, bubbles in hero
 - Czech copy, full diakritika
 
-## Implemented (2025-12)
+## Implemented (P0 — Dec 2025)
 - Backend `/api/health`, `/api/lead` (POST), `/api/leads` (GET admin), `/api/` root
 - Lead model: name?, phone*, email?, service (enum), city?, message?, consent*, honeypot, started_at
-- Resend HTML email to business + confirmation to customer (if email given)
+- Resend HTML email to business + confirmation to customer
 - Frontend full multi-page site with custom BeforeAfter slider, WhatsApp FAB, sticky nav with mobile sheet, footer with IČO placeholder, FAQ accordion, services grid, portfolio with filters + lightbox, GDPR consent checkbox, success screen with bubbles
-- Brand tokens in Tailwind (blue #0099DB, ink #0A1F33, aqua #22D3EE, mist #E8EEF2)
-- Fonts: Montserrat + Inter via Google Fonts
-- All interactive elements with `data-testid`
+- Brand tokens, Montserrat + Inter fonts
+
+## Implemented (P1 — Dec 2025)
+- JWT-based admin auth (single admin, seeded from env). bcrypt hashed.
+- Admin dashboard: /admin/login, /admin (stats), /admin/leads (table + filter + drawer for status/notes/photos), /admin/portfolio (upload before/after)
+- Photo upload on /poptavka (up to 5 photos, JPEG compressed client-side to ~1200px wide, stored as base64 in MongoDB)
+- Admin uploaded portfolio merged with static defaults on /pred-a-po
+- /gdpr static page (7 sections)
+- Cookie banner with localStorage persistence
+- SEO landing pages per city: /cisteni/:citySlug (8 cities pre-defined). Each emits LocalBusiness JSON-LD.
+- Footer link to /gdpr
 
 ## Testing (iteration 1)
 - Backend: 15/15 pytest passed (lead create, validation, honeypot, enums, sort)
