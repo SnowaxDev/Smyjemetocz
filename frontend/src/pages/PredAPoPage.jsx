@@ -1,0 +1,133 @@
+import React, { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, X } from "lucide-react";
+import BeforeAfter from "../components/BeforeAfter";
+import Bubbles from "../components/Bubbles";
+import BlurFade from "../components/BlurFade";
+import WaveDivider from "../components/WaveDivider";
+import { PORTFOLIO, SERVICES } from "../data/content";
+import { AnimatePresence, motion } from "framer-motion";
+
+const FILTERS = [{ slug: "all", title: "Vše" }, ...SERVICES.map(s => ({ slug: s.slug, title: s.title }))];
+
+export default function PredAPoPage() {
+  const [filter, setFilter] = useState("all");
+  const [lightbox, setLightbox] = useState(null);
+
+  const items = useMemo(() => (filter === "all" ? PORTFOLIO : PORTFOLIO.filter(p => p.category === filter)), [filter]);
+
+  return (
+    <>
+      <section
+        className="relative overflow-hidden"
+        style={{ background: "linear-gradient(180deg,#F7FBFD 0%,#FFFFFF 100%)" }}
+      >
+        <Bubbles count={10} />
+        <div className="container-x py-20 md:py-24 text-center">
+          <BlurFade>
+            <span className="inline-block rounded-pill bg-white border border-line px-4 py-1.5 text-xs font-display font-semibold text-blue">
+              GALERIE PŘED / PO
+            </span>
+            <h1 className="mt-5 font-display text-5xl md:text-6xl font-black text-ink">
+              Posuňte. Uvidíte <span className="text-blue">rozdíl</span>.
+            </h1>
+            <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
+              Skutečné zakázky. Bez retuše. Klepněte na fotku a posouvejte.
+            </p>
+          </BlurFade>
+        </div>
+        <WaveDivider fill="#FFFFFF" />
+      </section>
+
+      {/* Filters */}
+      <section data-testid="portfolio-filters" className="bg-white sticky top-[72px] z-30 border-b border-line/70">
+        <div className="container-x py-4 flex gap-2 overflow-x-auto">
+          {FILTERS.map(f => (
+            <button
+              key={f.slug}
+              data-testid={`filter-${f.slug}`}
+              onClick={() => setFilter(f.slug)}
+              className={`shrink-0 inline-flex items-center rounded-pill px-4 py-2 text-sm font-display font-semibold transition-colors ${
+                filter === f.slug ? "bg-blue text-white shadow-water" : "bg-mist text-ink hover:bg-line"
+              }`}
+            >
+              {f.title}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Grid */}
+      <section data-testid="portfolio-grid" className="bg-white">
+        <div className="container-x py-12 md:py-16 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {items.map((p, i) => (
+            <BlurFade key={p.id} delay={(i % 3) * 0.06}>
+              <button
+                onClick={() => setLightbox(p)}
+                data-testid={`portfolio-item-${p.id}`}
+                className="block w-full text-left rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
+              >
+                <div className="aspect-[4/3]">
+                  <BeforeAfter before={p.before} after={p.after} alt={p.title} startAt={55} className="rounded-none" />
+                </div>
+                <div className="p-5">
+                  <h3 className="font-display font-bold text-ink">{p.title}</h3>
+                  <p className="text-sm text-slateMuted">{p.location}</p>
+                </div>
+              </button>
+            </BlurFade>
+          ))}
+        </div>
+      </section>
+
+      {/* Lightbox */}
+      <AnimatePresence>
+        {lightbox && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-ink/90 backdrop-blur p-4 md:p-10 flex items-center justify-center"
+            onClick={() => setLightbox(null)}
+            data-testid="portfolio-lightbox"
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95 }}
+              className="relative w-full max-w-5xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setLightbox(null)}
+                aria-label="Zavřít"
+                data-testid="lightbox-close"
+                className="absolute -top-4 -right-4 md:top-4 md:right-4 w-11 h-11 rounded-full bg-white text-ink flex items-center justify-center shadow-soft"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="aspect-[16/10]">
+                <BeforeAfter before={lightbox.before} after={lightbox.after} alt={lightbox.title} />
+              </div>
+              <div className="mt-4 text-white">
+                <h3 className="font-display text-2xl font-bold">{lightbox.title}</h3>
+                <p className="text-mist/70">{lightbox.location}</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* CTA */}
+      <section className="bg-mist">
+        <div className="container-x py-14 text-center">
+          <BlurFade>
+            <h3 className="font-display text-3xl md:text-4xl font-black text-ink">Chcete být náš další „před a po"?</h3>
+            <Link
+              to="/poptavka"
+              className="mt-6 inline-flex items-center gap-2 rounded-pill bg-blue text-white px-7 py-4 font-display font-semibold shadow-water hover:bg-ink transition-colors"
+            >
+              Posudek zdarma <ArrowRight className="w-5 h-5" />
+            </Link>
+          </BlurFade>
+        </div>
+      </section>
+    </>
+  );
+}
