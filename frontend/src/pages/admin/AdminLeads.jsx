@@ -193,6 +193,21 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
           <Row label="Služba" value={SERVICE_LABEL[lead.service] || lead.service} />
           <Row label="Město" value={lead.city ? <span className="inline-flex items-center gap-1"><MapPin className="w-4 h-4 text-blue"/>{lead.city}</span> : "—"} />
           <Row label="Vytvořeno" value={new Date(lead.created_at).toLocaleString("cs-CZ")} />
+          {(lead.address || lead.area_size) && (
+            <Row label="Adresa / plocha" value={[lead.address, lead.area_size].filter(Boolean).join(" · ") || "—"} />
+          )}
+          {(lead.preferred_date || lead.preferred_time_slot) && (
+            <Row label="Preferovaný termín" value={
+              <span className="inline-flex items-center gap-2">
+                {lead.preferred_date && <span>{new Date(lead.preferred_date + "T00:00:00").toLocaleDateString("cs-CZ", { day:"numeric", month:"long", year:"numeric" })}</span>}
+                {lead.preferred_time_slot && (
+                  <span className="inline-flex items-center rounded-pill bg-blue/10 text-blue px-2 py-0.5 text-xs font-semibold">
+                    {{morning:"Dopoledne", afternoon:"Odpoledne", evening:"Podvečer", flexible:"Flexibilně"}[lead.preferred_time_slot] || lead.preferred_time_slot}
+                  </span>
+                )}
+              </span>
+            } />
+          )}
           <div>
             <p className="text-xs font-display font-semibold text-slateMuted uppercase">Zpráva</p>
             <p className="mt-1 text-sm text-ink whitespace-pre-wrap rounded-2xl bg-mist p-4">{lead.message || "—"}</p>

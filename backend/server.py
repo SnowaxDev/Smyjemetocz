@@ -5,6 +5,7 @@ import os
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter, HTTPException, Request, Depends, Query
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -18,6 +19,10 @@ from datetime import datetime, timezone, timedelta
 import bcrypt
 import jwt
 import resend
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from starlette.responses import JSONResponse
 
 # ============== Config ==============
 mongo_url = os.environ['MONGO_URL']
@@ -35,7 +40,48 @@ JWT_EXP_DAYS = 7
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@smyjemeto.cz')
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'changeme')
 
-app = FastAPI(title="smyjemeto.cz API")
+
+# ============== Lifespan ==============
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
+        if existing is None:
+            await db.users.insert_one({
+                "email": ADMIN_EMAIL.lower(),
+                "password_hash": hash_password(ADMIN_PASSWORD),
+                "role": "admin",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+            logger_boot = logging.getLogger("startup")
+            logger_boot.info(f"Seeded admin {ADMIN_EMAIL}")
+        elif not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
+            await db.users.update_one(
+                {"email": ADMIN_EMAIL.lower()},
+                {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}},
+            )
+        await db.users.create_index("email", unique=True)
+        await db.leads.create_index([("created_at", -1)])
+        await db.leads.create_index("status")
+    except Exception as e:
+        logging.getLogger("startup").error(f"startup error: {e}")
+    yield
+    client.close()
+
+
+limiter = Limiter(key_func=get_remote_address)
+app = FastAPI(title="smyjemeto.cz API", lifespan=lifespan)
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Příliš mnoho pokusů. Zkuste to prosím za chvíli."},
+    )
+
+
 api_router = APIRouter(prefix="/api")
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -108,6 +154,10 @@ class LeadCreate(BaseModel):
     website: Optional[str] = ""
     started_at: Optional[int] = None
     photos: Optional[List[str]] = Field(default_factory=list)  # base64 data URIs
+    address: Optional[str] = Field(default=None, max_length=200)
+    preferred_date: Optional[str] = None  # ISO date YYYY-MM-DD
+    preferred_time_slot: Optional[Literal['morning', 'afternoon', 'evening', 'flexible']] = None
+    area_size: Optional[str] = Field(default=None, max_length=60)  # free-form like "120 m²"
 
 
 class Lead(BaseModel):
@@ -120,6 +170,10 @@ class Lead(BaseModel):
     message: Optional[str] = None
     consent: bool
     photos: List[str] = Field(default_factory=list)
+    address: Optional[str] = None
+    preferred_date: Optional[str] = None
+    preferred_time_slot: Optional[str] = None
+    area_size: Optional[str] = None
     status: str = "new"
     notes: Optional[str] = None
     source: str = "web"
@@ -170,12 +224,17 @@ class PortfolioItem(BaseModel):
 # ============== Email ==============
 def render_lead_email_html(lead: Lead) -> str:
     label = SERVICE_LABELS.get(lead.service, lead.service)
+    slot_map = {"morning": "Dopoledne", "afternoon": "Odpoledne", "evening": "Podvečer", "flexible": "Flexibilně"}
     rows = [
         ("Jméno", lead.name or "—"),
         ("Telefon", lead.phone),
         ("E-mail", lead.email or "—"),
         ("Služba", label),
+        ("Plocha", lead.area_size or "—"),
         ("Město", lead.city or "—"),
+        ("Adresa", lead.address or "—"),
+        ("Preferovaný termín", lead.preferred_date or "—"),
+        ("Část dne", slot_map.get(lead.preferred_time_slot or "", "—")),
         ("Zpráva", lead.message or "—"),
         ("Fotek", str(len(lead.photos)) if lead.photos else "0"),
         ("Souhlas", "Ano" if lead.consent else "Ne"),
@@ -240,7 +299,8 @@ async def health():
 
 
 @api_router.post("/lead", response_model=LeadResponse)
-async def create_lead(payload: LeadCreate):
+@limiter.limit("6/hour")
+async def create_lead(request: Request, payload: LeadCreate):
     # honeypot
     if payload.website and payload.website.strip():
         return LeadResponse(id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc))
@@ -261,6 +321,10 @@ async def create_lead(payload: LeadCreate):
         message=(payload.message or "").strip() or None,
         consent=payload.consent,
         photos=photos,
+        address=(payload.address or "").strip() or None,
+        preferred_date=(payload.preferred_date or "").strip() or None,
+        preferred_time_slot=payload.preferred_time_slot,
+        area_size=(payload.area_size or "").strip() or None,
     )
 
     doc = lead.model_dump()
@@ -281,7 +345,8 @@ async def public_portfolio():
 
 # ============== Auth routes ==============
 @api_router.post("/auth/login", response_model=LoginResponse)
-async def admin_login(payload: LoginRequest):
+@limiter.limit("8/15minute")
+async def admin_login(request: Request, payload: LoginRequest):
     email = (payload.email or "").lower().strip()
     user = await db.users.find_one({"email": email}, {"_id": 0})
     if not user or not verify_password(payload.password, user["password_hash"]):
@@ -383,32 +448,6 @@ app.add_middleware(
 )
 
 
-@app.on_event("startup")
-async def on_startup():
-    # Seed admin
-    try:
-        existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
-        if existing is None:
-            await db.users.insert_one({
-                "email": ADMIN_EMAIL.lower(),
-                "password_hash": hash_password(ADMIN_PASSWORD),
-                "role": "admin",
-                "created_at": datetime.now(timezone.utc).isoformat(),
-            })
-            logger.info(f"Seeded admin {ADMIN_EMAIL}")
-        elif not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
-            await db.users.update_one(
-                {"email": ADMIN_EMAIL.lower()},
-                {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
-            )
-            logger.info(f"Updated admin password for {ADMIN_EMAIL}")
-        await db.users.create_index("email", unique=True)
-        await db.leads.create_index([("created_at", -1)])
-        await db.leads.create_index("status")
-    except Exception as e:
-        logger.error(f"startup error: {e}")
-
-
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+@app.get("/")
+async def app_root():
+    return {"service": "smyjemeto.cz", "status": "ok"}
