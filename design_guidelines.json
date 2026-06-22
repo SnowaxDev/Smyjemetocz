@@ -1,0 +1,235 @@
+{
+  "project_name": "smyjemeto.cz",
+  "domain": "High-pressure cleaning services (vysokotlaké čištění)",
+  "theme": "Light",
+  "archetype": "Archetype 1: Organic & Earthy (Water/Clean focus)",
+  "vibe": "Premium, clean, fresh, confident, young (prémiový, čistý, svěží, sebevědomý, mladý)",
+  "language": "cs",
+  "brand_dna": ["VODA (water)", "KULATOST (roundness)", "POHYB (motion)"],
+  "colors": {
+    "primary": "#0099DB",
+    "secondary": "#22D3EE",
+    "background": "#FFFFFF",
+    "surface": "#E8EEF2",
+    "text_main": "#0A1F33",
+    "text_muted": "#5D7488",
+    "border": "#D7E0E8",
+    "accent_whatsapp": "#25D366",
+    "anti_kitsch_rule": "Avoid hardcoded dark backgrounds. Avoid overly flashy AI effects. Recolor components to brand blue (#0099DB or #22D3EE)."
+  },
+  "typography": {
+    "headings": {
+      "family": "Montserrat",
+      "weights": ["700", "800", "900"],
+      "tracking": "tracking-tight"
+    },
+    "body": {
+      "family": "Inter",
+      "weights": ["400", "500", "600"],
+      "tracking": "tracking-normal"
+    },
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-black text-[#0A1F33]",
+      "h2": "text-3xl sm:text-4xl lg:text-5xl font-bold text-[#0A1F33]",
+      "h3": "text-xl sm:text-2xl font-bold text-[#0A1F33]",
+      "body": "text-base text-[#5D7488]",
+      "small": "text-sm text-[#5D7488]"
+    }
+  },
+  "spacing_and_layout": {
+    "philosophy": "Generous Spacing, Mobile-First, No sharp edges.",
+    "container_padding": "px-6 md:px-12 lg:px-24",
+    "section_gap": "py-20 md:py-32",
+    "radii": {
+      "lg": "24px",
+      "xl": "32px",
+      "pill": "999px"
+    },
+    "wave_dividers": "Use SVG wave dividers between distinct sections to reinforce the 'water' theme."
+  },
+  "components_and_motion": {
+    "buttons": {
+      "primary": "Pill-shaped (rounded-full), bg-[#0099DB] text-white hover:bg-[#0A1F33] transition-colors. Incorporate Shimmer/Border-beam glow (aqua #22D3EE) for main CTAs.",
+      "whatsapp_fab": "Fixed bottom-right, rounded-full, bg-[#25D366] text-white shadow-lg hover:-translate-y-1 transition-transform z-50."
+    },
+    "cards": {
+      "surface": "bg-white or bg-[#E8EEF2]",
+      "border": "border border-[#D7E0E8]",
+      "radius": "rounded-[32px]",
+      "shadow": "shadow-sm hover:shadow-md transition-shadow"
+    },
+    "motion": {
+      "framer_motion": "Water physics (waves, bubbles floating up, water beam/ray on CTA, splash reveals).",
+      "aceternity": "Blur-fade reveals on scroll, number-tickers for stats, before/after compare sliders.",
+      "accessibility": "Respect prefers-reduced-motion."
+    }
+  },
+  "pages": {
+    "/": {
+      "name": "Homepage",
+      "sections": [
+        {
+          "name": "Hero",
+          "layout": "2-column or wide center. Headline: 'Čistota bez starostí — Smyjemeto!'. Particles (bubbles) floating. Animated water beam.",
+          "cta": "Bezplatný posudek (Primary, Shimmer glow)",
+          "test_id": "hero-section"
+        },
+        {
+          "name": "Before/After Teaser",
+          "layout": "Large signature slider component using Aceternity 'compare' logic.",
+          "test_id": "homepage-before-after"
+        },
+        {
+          "name": "Services Grid (Co čistíme)",
+          "layout": "Grid 2x3 or 3x2. 6 services (Fasády, Zámková dlažba, Střechy, Terasy a dřevo, Příjezdové cesty, Ploty a brány). Round cards.",
+          "test_id": "homepage-services"
+        },
+        {
+          "name": "Why Us (Proč my)",
+          "layout": "3 columns. Jednoduché objednání, posudek zdarma, transparentní ceny. Icon-led.",
+          "test_id": "homepage-why-us"
+        },
+        {
+          "name": "How it Works (Jak to funguje)",
+          "layout": "Steps 1-2-3 with Magic UI Number Tickers.",
+          "test_id": "homepage-how-it-works"
+        },
+        {
+          "name": "CTA Band",
+          "layout": "Full width, deep blue (#0099DB) background, wave top/bottom. Large 'Nezávazná poptávka' button.",
+          "test_id": "homepage-cta-band"
+        },
+        {
+          "name": "FAQ",
+          "layout": "Accordion list (Shadcn customized).",
+          "test_id": "homepage-faq"
+        }
+      ]
+    },
+    "/sluzby": {
+      "name": "Services (Služby)",
+      "sections": [
+        {
+          "name": "Header",
+          "layout": "Simple clean header with wave bottom.",
+          "test_id": "services-header"
+        },
+        {
+          "name": "Detailed Services Grid",
+          "layout": "6 large rounded cards. Each contains an icon, detailed description, and a mini before/after image.",
+          "test_id": "services-detailed-grid"
+        }
+      ]
+    },
+    "/pred-a-po": {
+      "name": "Portfolio (Před a po)",
+      "sections": [
+        {
+          "name": "Gallery Filter",
+          "layout": "Pill-shaped tabs (Fasády, Dlažba, atd.).",
+          "test_id": "portfolio-filters"
+        },
+        {
+          "name": "Comparison Grid",
+          "layout": "Grid of Before/After sliders. Click to open Lightbox.",
+          "test_id": "portfolio-grid"
+        }
+      ]
+    },
+    "/poptavka": {
+      "name": "Lead Form (Poptávka)",
+      "sections": [
+        {
+          "name": "Conversion Heart Form",
+          "layout": "Card based form. Fields: Name, Phone (Required), Service (Select), City, Message, Photo Upload (Multi), GDPR Checkbox. Submit = Shimmer Button.",
+          "test_id": "lead-form"
+        },
+        {
+          "name": "Alternative CTA",
+          "layout": "WhatsApp direct button.",
+          "test_id": "lead-whatsapp-alt"
+        },
+        {
+          "name": "Success Screen",
+          "layout": "Shown post-submit. Splash animation, 'Děkujeme, ozveme se vám'.",
+          "test_id": "lead-success"
+        }
+      ]
+    },
+    "/o-nas": {
+      "name": "About (O nás)",
+      "sections": [
+        {
+          "name": "Team",
+          "layout": "Photos with animated tooltips (Aceternity style) showing roles/names.",
+          "test_id": "about-team"
+        },
+        {
+          "name": "Region",
+          "layout": "Map/List highlighting Dvůr Králové nad Labem region.",
+          "test_id": "about-region"
+        }
+      ]
+    },
+    "/kontakt": {
+      "name": "Contact",
+      "sections": [
+        {
+          "name": "Contact Details",
+          "layout": "Cards for Phone, WhatsApp, Email.",
+          "test_id": "contact-cards"
+        },
+        {
+          "name": "Map",
+          "layout": "Google Maps embed (rounded-3xl).",
+          "test_id": "contact-map"
+        }
+      ]
+    }
+  },
+  "global_elements": {
+    "navigation": "Sticky top nav. Logo left, links center, CTA right. Mobile: Hamburger opening a Sheet.",
+    "footer": "Socials, opening hours, IČO placeholder, copyright. Background: #0A1F33, Text: #E8EEF2.",
+    "whatsapp_fab": "Always visible on all pages (bottom right)."
+  },
+  "media": {
+    "images": [
+      {
+        "category": "hero_clean_house",
+        "url": "https://images.pexels.com/photos/18078684/pexels-photo-18078684.jpeg",
+        "description": "Modern house exterior, used for hero background or main banner."
+      },
+      {
+        "category": "service_pressure_washer",
+        "url": "https://images.pexels.com/photos/5652626/pexels-photo-5652626.jpeg",
+        "description": "Worker pressure washing, used for services or about."
+      },
+      {
+        "category": "service_driveway",
+        "url": "https://images.pexels.com/photos/207204/pexels-photo-207204.jpeg",
+        "description": "Clean cobblestone/driveway, used for 'Zámková dlažba' service card."
+      },
+      {
+        "category": "water_splash_effect",
+        "url": "https://images.pexels.com/photos/12915465/pexels-photo-12915465.jpeg",
+        "description": "Water splash, used as a texture, background element, or for the success screen."
+      },
+      {
+        "category": "team_workers",
+        "url": "https://images.pexels.com/photos/27793070/pexels-photo-27793070.jpeg",
+        "description": "Professional team standing, used for the 'O nás' team section."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install standard shadcn components (button, sheet, accordion, input, select, textarea, checkbox, label).",
+    "Install framer-motion and lucide-react.",
+    "Follow the font imports: Montserrat for headings, Inter for body.",
+    "Do NOT use arbitrary dark backgrounds; strictly use the defined palette (#0A1F33 for deep contrast sections like footer).",
+    "Build the Before/After slider component (custom or via magic-ui/aceternity patterns) as it's the signature element.",
+    "Ensure the WhatsApp FAB floats above all content with z-50.",
+    "Include data-testid on every interactive element and major section (e.g., data-testid='hero-cta').",
+    "Ensure 100% correct Czech diacritics in copy.",
+    "Implement SVG waves for section transitions."
+  ]
+}
