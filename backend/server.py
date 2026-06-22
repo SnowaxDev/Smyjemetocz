@@ -1,52 +1,97 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request
 from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
-import asyncio
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
-from typing import List, Optional, Literal
-import uuid
-from datetime import datetime, timezone
-import resend
+import os
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Depends, Query
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+import logging
+import asyncio
+from pydantic import BaseModel, Field, ConfigDict
+from typing import List, Optional, Literal
+import uuid
+from datetime import datetime, timezone, timedelta
+import bcrypt
+import jwt
+import resend
+
+# ============== Config ==============
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Resend
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 BUSINESS_EMAIL = os.environ.get('BUSINESS_EMAIL', 'info@smyjemeto.cz')
 resend.api_key = RESEND_API_KEY
 
+JWT_SECRET = os.environ['JWT_SECRET']
+JWT_ALG = "HS256"
+JWT_EXP_DAYS = 7
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@smyjemeto.cz')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'changeme')
+
 app = FastAPI(title="smyjemeto.cz API")
 api_router = APIRouter(prefix="/api")
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 
-# ====== Models ======
+# ============== Auth helpers ==============
+def hash_password(pw: str) -> str:
+    return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def verify_password(pw: str, hashed: str) -> bool:
+    try:
+        return bcrypt.checkpw(pw.encode("utf-8"), hashed.encode("utf-8"))
+    except Exception:
+        return False
+
+
+def create_token(email: str) -> str:
+    payload = {
+        "sub": email,
+        "role": "admin",
+        "exp": datetime.now(timezone.utc) + timedelta(days=JWT_EXP_DAYS),
+        "iat": datetime.now(timezone.utc),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+
+
+async def require_admin(request: Request) -> dict:
+    auth = request.headers.get("Authorization", "")
+    if not auth.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Chybí token.")
+    token = auth[7:]
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALG])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token vypršel.")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Neplatný token.")
+    if payload.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Nedostatečná oprávnění.")
+    return {"email": payload.get("sub"), "role": payload.get("role")}
+
+
+# ============== Models ==============
 ServiceLiteral = Literal['fasada', 'dlazba', 'strecha', 'terasa', 'cesta', 'ploty', 'jine']
+LeadStatus = Literal['new', 'contacted', 'scheduled', 'done', 'archived', 'rejected']
 
 SERVICE_LABELS = {
-    'fasada': 'Fasáda',
-    'dlazba': 'Zámková dlažba',
-    'strecha': 'Střecha',
-    'terasa': 'Terasa / dřevo',
-    'cesta': 'Příjezdová cesta',
-    'ploty': 'Ploty a brány',
-    'jine': 'Jiné',
+    'fasada': 'Fasáda', 'dlazba': 'Zámková dlažba', 'strecha': 'Střecha',
+    'terasa': 'Terasa / dřevo', 'cesta': 'Příjezdová cesta',
+    'ploty': 'Ploty a brány', 'jine': 'Jiné',
+}
+
+STATUS_LABELS = {
+    'new': 'Nová', 'contacted': 'Kontaktováno', 'scheduled': 'Naplánováno',
+    'done': 'Hotovo', 'archived': 'Archivováno', 'rejected': 'Zamítnuto',
 }
 
 
@@ -59,9 +104,9 @@ class LeadCreate(BaseModel):
     city: Optional[str] = None
     message: Optional[str] = Field(default=None, max_length=2000)
     consent: bool
-    # anti-spam
-    website: Optional[str] = ""  # honeypot
-    started_at: Optional[int] = None  # epoch ms
+    website: Optional[str] = ""
+    started_at: Optional[int] = None
+    photos: Optional[List[str]] = Field(default_factory=list)  # base64 data URIs
 
 
 class Lead(BaseModel):
@@ -73,8 +118,12 @@ class Lead(BaseModel):
     city: Optional[str] = None
     message: Optional[str] = None
     consent: bool
+    photos: List[str] = Field(default_factory=list)
+    status: str = "new"
+    notes: Optional[str] = None
     source: str = "web"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class LeadResponse(BaseModel):
@@ -83,7 +132,41 @@ class LeadResponse(BaseModel):
     status: str = "ok"
 
 
-# ====== Email helpers ======
+class LeadUpdate(BaseModel):
+    status: Optional[LeadStatus] = None
+    notes: Optional[str] = Field(default=None, max_length=4000)
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    token: str
+    email: str
+    role: str = "admin"
+
+
+class PortfolioItemCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=120)
+    location: str = Field(..., min_length=1, max_length=120)
+    category: ServiceLiteral
+    before: str  # base64 data URI
+    after: str   # base64 data URI
+
+
+class PortfolioItem(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    location: str
+    category: str
+    before: str
+    after: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ============== Email ==============
 def render_lead_email_html(lead: Lead) -> str:
     label = SERVICE_LABELS.get(lead.service, lead.service)
     rows = [
@@ -93,7 +176,8 @@ def render_lead_email_html(lead: Lead) -> str:
         ("Služba", label),
         ("Město", lead.city or "—"),
         ("Zpráva", lead.message or "—"),
-        ("Souhlas s GDPR", "Ano" if lead.consent else "Ne"),
+        ("Fotek", str(len(lead.photos)) if lead.photos else "0"),
+        ("Souhlas", "Ano" if lead.consent else "Ne"),
         ("Čas", lead.created_at.strftime("%d.%m.%Y %H:%M")),
     ]
     rows_html = "".join(
@@ -101,69 +185,49 @@ def render_lead_email_html(lead: Lead) -> str:
         f"<td style='padding:8px 12px;color:#0A1F33;font-size:14px;border-bottom:1px solid #E8EEF2'>{v}</td></tr>"
         for k, v in rows
     )
-    return f"""
-<!doctype html>
-<html><body style="margin:0;background:#E8EEF2;font-family:Inter,Arial,sans-serif">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#E8EEF2;padding:32px 0">
-  <tr><td align="center">
-    <table width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,0.08)">
-      <tr><td style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px 32px">
-        <h1 style="margin:0;color:#fff;font-family:Montserrat,Arial,sans-serif;font-size:22px;font-weight:800">Nová poptávka — smyjemeto.cz</h1>
-        <p style="margin:6px 0 0;color:rgba(255,255,255,0.9);font-size:14px">Někdo si vyžádal bezplatný posudek.</p>
-      </td></tr>
-      <tr><td style="padding:24px 32px">
-        <table width="100%" cellpadding="0" cellspacing="0">{rows_html}</table>
-      </td></tr>
-      <tr><td style="padding:0 32px 28px"><a href="tel:{lead.phone}" style="display:inline-block;background:#0099DB;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-family:Montserrat,Arial,sans-serif">Zavolat zpět</a></td></tr>
-      <tr><td style="background:#0A1F33;padding:18px 32px;color:#E8EEF2;font-size:12px">smyjemeto.cz · vysokotlaké čištění · Dvůr Králové n. L.</td></tr>
-    </table>
-  </td></tr>
-</table></body></html>"""
+    return f"""<!doctype html><html><body style="margin:0;background:#E8EEF2;font-family:Inter,Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#E8EEF2;padding:32px 0"><tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,0.08)">
+<tr><td style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px 32px">
+<h1 style="margin:0;color:#fff;font-family:Montserrat,Arial,sans-serif;font-size:22px;font-weight:800">Nová poptávka — smyjemeto.cz</h1>
+<p style="margin:6px 0 0;color:rgba(255,255,255,0.9);font-size:14px">Někdo si vyžádal bezplatný posudek.</p></td></tr>
+<tr><td style="padding:24px 32px"><table width="100%" cellpadding="0" cellspacing="0">{rows_html}</table></td></tr>
+<tr><td style="padding:0 32px 28px"><a href="tel:{lead.phone}" style="display:inline-block;background:#0099DB;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-family:Montserrat,Arial,sans-serif">Zavolat zpět</a></td></tr>
+<tr><td style="background:#0A1F33;padding:18px 32px;color:#E8EEF2;font-size:12px">smyjemeto.cz · vysokotlaké čištění · Dvůr Králové n. L.</td></tr>
+</table></td></tr></table></body></html>"""
 
 
 async def send_lead_emails(lead: Lead):
     if not RESEND_API_KEY:
-        logger.warning("RESEND_API_KEY missing — skip emails")
         return
     html = render_lead_email_html(lead)
     label = SERVICE_LABELS.get(lead.service, lead.service)
-    params_business = {
-        "from": SENDER_EMAIL,
-        "to": [BUSINESS_EMAIL],
-        "subject": f"Nová poptávka — {label} ({lead.phone})",
-        "html": html,
-    }
     try:
-        await asyncio.to_thread(resend.Emails.send, params_business)
+        await asyncio.to_thread(resend.Emails.send, {
+            "from": SENDER_EMAIL, "to": [BUSINESS_EMAIL],
+            "subject": f"Nová poptávka — {label} ({lead.phone})", "html": html,
+        })
     except Exception as e:
         logger.error(f"resend business email failed: {e}")
 
     if lead.email:
         try:
-            confirm_html = f"""
-            <div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:32px">
-              <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,.08)">
-                <div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px;color:#fff">
-                  <h2 style="margin:0;font-family:Montserrat,Arial,sans-serif;font-size:22px">Děkujeme, ozveme se vám!</h2>
-                </div>
-                <div style="padding:24px;color:#0A1F33">
-                  <p style="margin:0 0 12px">Dobrý den{(' ' + lead.name) if lead.name else ''},</p>
-                  <p style="margin:0 0 12px">přijali jsme vaši poptávku na <b>{label}</b>. Brzy se vám ozveme na číslo <b>{lead.phone}</b> a domluvíme bezplatný posudek.</p>
-                  <p style="margin:0;color:#5D7488;font-size:13px">Tým smyjemeto.cz</p>
-                </div>
-              </div>
-            </div>"""
+            confirm_html = f"""<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:32px">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,.08)">
+<div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px;color:#fff">
+<h2 style="margin:0;font-family:Montserrat,Arial,sans-serif;font-size:22px">Děkujeme, ozveme se vám!</h2></div>
+<div style="padding:24px;color:#0A1F33"><p style="margin:0 0 12px">Dobrý den{(' ' + lead.name) if lead.name else ''},</p>
+<p style="margin:0 0 12px">přijali jsme vaši poptávku na <b>{label}</b>. Brzy se vám ozveme na číslo <b>{lead.phone}</b> a domluvíme bezplatný posudek.</p>
+<p style="margin:0;color:#5D7488;font-size:13px">Tým smyjemeto.cz</p></div></div></div>"""
             await asyncio.to_thread(resend.Emails.send, {
-                "from": SENDER_EMAIL,
-                "to": [lead.email],
-                "subject": "Děkujeme za poptávku — smyjemeto.cz",
-                "html": confirm_html,
+                "from": SENDER_EMAIL, "to": [lead.email],
+                "subject": "Děkujeme za poptávku — smyjemeto.cz", "html": confirm_html,
             })
         except Exception as e:
             logger.error(f"resend confirm email failed: {e}")
 
 
-# ====== Routes ======
+# ============== Public routes ==============
 @api_router.get("/")
 async def root():
     return {"service": "smyjemeto.cz", "status": "ok"}
@@ -175,21 +239,17 @@ async def health():
 
 
 @api_router.post("/lead", response_model=LeadResponse)
-async def create_lead(payload: LeadCreate, request: Request):
+async def create_lead(payload: LeadCreate):
     # honeypot
     if payload.website and payload.website.strip():
-        logger.warning("honeypot triggered")
-        # pretend success to bots
         return LeadResponse(id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc))
-
-    # timing trap: form must take >= 1.2s
-    if payload.started_at:
-        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-        if now_ms - payload.started_at < 1200:
-            logger.warning("submission too fast — possible bot")
 
     if not payload.consent:
         raise HTTPException(status_code=400, detail="Bez souhlasu se zpracováním nelze odeslat.")
+
+    # cap photos size — 5 photos x 3MB base64
+    photos = (payload.photos or [])[:5]
+    photos = [p for p in photos if isinstance(p, str) and len(p) < 4_500_000]
 
     lead = Lead(
         name=(payload.name or "").strip() or None,
@@ -199,28 +259,120 @@ async def create_lead(payload: LeadCreate, request: Request):
         city=(payload.city or "").strip() or None,
         message=(payload.message or "").strip() or None,
         consent=payload.consent,
+        photos=photos,
     )
 
-    # store
     doc = lead.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
+    doc['updated_at'] = doc['updated_at'].isoformat()
     await db.leads.insert_one(doc)
 
-    # send emails async (don't block response)
     asyncio.create_task(send_lead_emails(lead))
-
     return LeadResponse(id=lead.id, created_at=lead.created_at)
 
 
-@api_router.get("/leads")
-async def list_leads(limit: int = 50):
-    """Admin endpoint — list recent leads."""
-    docs = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+@api_router.get("/portfolio")
+async def public_portfolio():
+    """Public portfolio list (admin-uploaded before/after items)."""
+    items = await db.portfolio.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return items
+
+
+# ============== Auth routes ==============
+@api_router.post("/auth/login", response_model=LoginResponse)
+async def admin_login(payload: LoginRequest):
+    email = (payload.email or "").lower().strip()
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if not user or not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Neplatné přihlašovací údaje.")
+    token = create_token(email)
+    return LoginResponse(token=token, email=email, role=user.get("role", "admin"))
+
+
+@api_router.get("/auth/me")
+async def auth_me(admin=Depends(require_admin)):
+    return admin
+
+
+# ============== Admin routes (leads) ==============
+@api_router.get("/admin/leads")
+async def admin_list_leads(
+    status: Optional[str] = Query(None),
+    q: Optional[str] = Query(None),
+    limit: int = Query(100, le=500),
+    admin=Depends(require_admin),
+):
+    query = {}
+    if status and status != "all":
+        query["status"] = status
+    if q:
+        regex = {"$regex": q, "$options": "i"}
+        query["$or"] = [{"phone": regex}, {"email": regex}, {"name": regex}, {"city": regex}, {"message": regex}]
+    docs = await db.leads.find(query, {"_id": 0}).sort("created_at", -1).to_list(limit)
     return docs
 
 
-app.include_router(api_router)
+@api_router.get("/admin/leads/stats")
+async def admin_stats(admin=Depends(require_admin)):
+    pipeline = [{"$group": {"_id": "$status", "count": {"$sum": 1}}}]
+    rows = await db.leads.aggregate(pipeline).to_list(50)
+    by_status = {r["_id"] or "new": r["count"] for r in rows}
+    total = sum(by_status.values())
+    # last 30 days
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    last30 = await db.leads.count_documents({"created_at": {"$gte": cutoff}})
+    return {"total": total, "by_status": by_status, "last_30_days": last30}
 
+
+@api_router.get("/admin/leads/{lead_id}")
+async def admin_get_lead(lead_id: str, admin=Depends(require_admin)):
+    doc = await db.leads.find_one({"id": lead_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
+    return doc
+
+
+@api_router.patch("/admin/leads/{lead_id}")
+async def admin_update_lead(lead_id: str, payload: LeadUpdate, admin=Depends(require_admin)):
+    update = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not update:
+        raise HTTPException(status_code=400, detail="Žádná změna.")
+    update["updated_at"] = datetime.now(timezone.utc).isoformat()
+    result = await db.leads.update_one({"id": lead_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
+    doc = await db.leads.find_one({"id": lead_id}, {"_id": 0})
+    return doc
+
+
+@api_router.delete("/admin/leads/{lead_id}")
+async def admin_delete_lead(lead_id: str, admin=Depends(require_admin)):
+    result = await db.leads.delete_one({"id": lead_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
+    return {"deleted": True}
+
+
+# ============== Admin routes (portfolio) ==============
+@api_router.post("/admin/portfolio", response_model=PortfolioItem)
+async def admin_create_portfolio(payload: PortfolioItemCreate, admin=Depends(require_admin)):
+    item = PortfolioItem(**payload.model_dump())
+    doc = item.model_dump()
+    doc["created_at"] = doc["created_at"].isoformat()
+    await db.portfolio.insert_one(doc)
+    return item
+
+
+@api_router.delete("/admin/portfolio/{item_id}")
+async def admin_delete_portfolio(item_id: str, admin=Depends(require_admin)):
+    result = await db.portfolio.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Záznam nenalezen.")
+    return {"deleted": True}
+
+
+# ============== Wire up ==============
+app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -228,6 +380,32 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+async def on_startup():
+    # Seed admin
+    try:
+        existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
+        if existing is None:
+            await db.users.insert_one({
+                "email": ADMIN_EMAIL.lower(),
+                "password_hash": hash_password(ADMIN_PASSWORD),
+                "role": "admin",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            })
+            logger.info(f"Seeded admin {ADMIN_EMAIL}")
+        elif not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
+            await db.users.update_one(
+                {"email": ADMIN_EMAIL.lower()},
+                {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}}
+            )
+            logger.info(f"Updated admin password for {ADMIN_EMAIL}")
+        await db.users.create_index("email", unique=True)
+        await db.leads.create_index([("created_at", -1)])
+        await db.leads.create_index("status")
+    except Exception as e:
+        logger.error(f"startup error: {e}")
 
 
 @app.on_event("shutdown")

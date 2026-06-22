@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, X } from "lucide-react";
 import BeforeAfter from "../components/BeforeAfter";
@@ -7,14 +7,26 @@ import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
 import { PORTFOLIO, SERVICES } from "../data/content";
 import { AnimatePresence, motion } from "framer-motion";
+import api from "../lib/api";
 
 const FILTERS = [{ slug: "all", title: "Vše" }, ...SERVICES.map(s => ({ slug: s.slug, title: s.title }))];
 
 export default function PredAPoPage() {
   const [filter, setFilter] = useState("all");
   const [lightbox, setLightbox] = useState(null);
+  const [adminItems, setAdminItems] = useState([]);
 
-  const items = useMemo(() => (filter === "all" ? PORTFOLIO : PORTFOLIO.filter(p => p.category === filter)), [filter]);
+  useEffect(() => {
+    api.get("/portfolio").then((r) => setAdminItems(r.data || [])).catch(() => {});
+  }, []);
+
+  const allItems = useMemo(() => {
+    // admin items first, then static
+    const adm = adminItems.map((i) => ({ id: i.id, category: i.category, title: i.title, location: i.location, before: i.before, after: i.after }));
+    return [...adm, ...PORTFOLIO];
+  }, [adminItems]);
+
+  const items = useMemo(() => (filter === "all" ? allItems : allItems.filter(p => p.category === filter)), [filter, allItems]);
 
   return (
     <>

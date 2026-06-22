@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import WhatsAppFab from "./WhatsAppFab";
+import CookieBanner from "./CookieBanner";
 
 export default function Layout() {
   const { pathname } = useLocation();
@@ -18,6 +19,7 @@ export default function Layout() {
       </main>
       <Footer />
       <WhatsAppFab />
+      <CookieBanner />
     </div>
   );
 }

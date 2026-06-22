@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 2 e2e testing of smyjemeto.cz P1 admin extension. Backend: 18/18 pytest tests pass (test_admin_api.py) covering JWT login (200/401), /auth/me with/without token, admin leads CRUD (list, filter by status, search by phone substring, stats, GET detail + 404, PATCH update, DELETE + double-404, _id stripped), photo persistence on /api/lead (2 photos round-trip), 5-photo cap (8 sent -> 5 stored), portfolio create+list (public)+delete+401-without-auth. Frontend (Playwright): /admin/login wrong password shows red error 'Neplatné přihlašovací údaje.', correct creds redirect to /admin with all 4 stat cards (stat-new/stat-total/stat-done/stat-30d) visible and sidebar showing admin@smyjemeto.cz. /admin/leads renders 18 rows with leads-count, search filter q=987654 narrows to 1, lead row click opens drawer with drawer-save button. Admin logout clears localStorage admin_token and redirects to /admin/login. /gdpr renders with headings 1-7 and GDPR keywords. Footer has /gdpr link. Cookie banner appears on first visit, 'Souhlasím' (cookie-accept) hides it and persists 'accepted' in localStorage key smyjemeto_cookie_consent. /cisteni/trutnov, /cisteni/hradec-kralove, /cisteni/dvur-kralove-nad-labem render correct city H1 + map iframe + service keywords. Invalid slug /cisteni/foo redirects to /. /poptavka photo dropzone accepts file -> thumbnail with remove-photo-0 button; submitting with phone + service=fasada + consent + 1 photo returns Děkujeme success screen, and backend confirms lead has photos length=1. /admin/portfolio upload form (TEST_plot/Trutnov/fasada + 2 PNGs) creates item that appears in admin grid AND in public /pred-a-po. Cleaned up TEST_ portfolio item after test.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_admin_api.py",
+    "/app/backend/tests/test_lead_api.py",
+    "/app/test_reports/pytest/admin_api_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py PoptavkaPage select element is a NATIVE <select> while AdminLeads/AdminPortfolio drawer uses Radix Select (role=combobox) — inconsistent UX/selectors. Acceptable but worth noting.",
+    "server.py admin_stats computes last_30_days by comparing ISO string >= cutoff string; this works because created_at is stored as ISO-8601 (lexicographic order == chronological order for fixed-offset). Safe but fragile if storage format ever changes; consider using datetime objects in Mongo.",
+    "server.py /api/admin/leads search ($regex on user-supplied q) does not escape regex metacharacters — a query like '.*' or unbalanced '(' could throw a regex error or be exploited. Consider re.escape(q) before passing to regex.",
+    "JWT_SECRET is committed in /app/backend/.env (visible in repo). Acceptable for dev but should be rotated and removed from version control before production. Also no token revocation list — logout is client-side only (token remains valid until 7-day expiry).",
+    "create_lead caps photos at 5 and 4.5MB each. Good. But there is no MIME or magic-byte validation — any string under 4.5MB labeled 'data:image/...' is stored. Consider stricter validation.",
+    "FastAPI @app.on_event('startup'/'shutdown') is deprecated; migrate to lifespan handler.",
+    "Admin login has no rate limiting / brute-force lockout per /app/auth_testing.md guidance. For single-admin deploy on the open internet this is a risk."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_admin_api.py (new, 18 tests)"
+  ],
+  "success_rate": {"backend": "100% (18/18 admin + 15/15 lead from iter1)", "frontend": "100%"},
+  "test_credentials": "admin@smyjemeto.cz / SmyjeMeto2025! (seeded at startup, idempotent — startup also UPDATES password if env changed). Confirmed working.",
+  "seed_data_creation": "Created during run: ~6 TEST_-prefixed leads via pytest, 1 lead via /poptavka UI (+420611222444 with 1 photo), 1 portfolio item (TEST_plot) which was deleted at end. Iteration 1 TEST_ leads remain in DB (~12 records) — acceptable since size is small.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All P1 features (JWT auth, admin dashboard CRUD, photo upload, GDPR, cookie banner, city SEO pages, portfolio upload) verified working end-to-end on preview URL. Reuse /app/backend/tests/test_admin_api.py + test_lead_api.py for regression. NOTE: /poptavka uses a NATIVE <select> while admin pages use Radix Select — when writing Playwright, use page.select_option('select', value='...') on poptavka and click+role='option' for admin. ~12 TEST_-prefixed leads remain in DB from iter1; no cleanup required. JWT token is stored in localStorage under 'admin_token'. Backend has no critical issues.",
+  "rca of the issue": "No bugs found in this iteration."
+}
