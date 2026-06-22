@@ -1,9 +1,10 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Link, useParams, Navigate } from "react-router-dom";
 import { ArrowRight, MapPin, Check, Phone } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Seo from "../components/Seo";
 import { CITIES } from "../data/cities";
 import { SERVICES, CONTACT, waLink } from "../data/content";
 
@@ -11,17 +12,15 @@ export default function CityPage() {
   const { citySlug } = useParams();
   const city = CITIES.find((c) => c.slug === citySlug);
 
-  useEffect(() => {
-    if (city) {
-      document.title = `Vysokotlaké čištění ${city.name} | smyjemeto.cz`;
-    }
-    return () => { document.title = "smyjemeto.cz — vysokotlaké čištění"; };
-  }, [city]);
-
   if (!city) return <Navigate to="/" replace />;
 
   return (
     <>
+      <Seo
+        title={`Vysokotlaké čištění ${city.name} | smyjemeto.cz`}
+        description={`Profesionální vysokotlaké čištění fasád, dlažby, střech, teras a cest v ${city.name} a okolí. Posudek zdarma, transparentní cena.`}
+        path={`/cisteni/${city.slug}`}
+      />
       {/* JSON-LD LocalBusiness */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org",

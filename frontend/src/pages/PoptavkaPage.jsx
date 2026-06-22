@@ -8,6 +8,7 @@ import * as Icons from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Seo from "../components/Seo";
 import { SERVICES, CONTACT, waLink } from "../data/content";
 import { CITIES } from "../data/cities";
 import { toast, Toaster } from "sonner";
@@ -100,6 +101,15 @@ export default function PoptavkaPage() {
     return true;
   }, [step, data]);
 
+  const stepHint = useMemo(() => {
+    if (stepValid) return "";
+    if (step === 0) return "Vyberte jednu službu.";
+    if (step === 1) return "Vyberte město, nebo zadejte vlastní obec.";
+    if (step === 2) return "Vyberte část dne.";
+    if (step === 4) return "Vyplňte telefon a potvrďte souhlas se zpracováním údajů.";
+    return "";
+  }, [stepValid, step]);
+
   const next = () => {
     if (!stepValid) return;
     setDirection(1);
@@ -155,6 +165,11 @@ export default function PoptavkaPage() {
 
   return (
     <>
+      <Seo
+        title="Nezávazná poptávka — posudek zdarma | smyjemeto.cz"
+        description="Pošlete poptávku krok po kroku: vyberte službu, místo a termín, přidejte fotky. Posudek zdarma a nezávazně, ozveme se do 24 hodin."
+        path="/poptavka"
+      />
       <Toaster position="top-center" richColors />
       <section
         className="relative overflow-hidden min-h-[calc(100vh-72px)]"
@@ -235,6 +250,12 @@ export default function PoptavkaPage() {
                     </button>
                   )}
                 </div>
+
+                {stepHint && (
+                  <p className="mt-3 text-sm text-slateMuted text-right" role="status" data-testid="wizard-hint">
+                    {stepHint}
+                  </p>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -529,6 +550,9 @@ function StepDetails({ data, update, onPhotos, removePhoto }) {
 
 /* ---------- Step 5: Contact ---------- */
 function StepContact({ data, update }) {
+  const phone = data.phone.trim();
+  const phoneInvalid = phone.length > 0 && phone.length < 6;
+  const emailInvalid = data.email.trim().length > 0 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email.trim());
   return (
     <div>
       <StepHeader title="Jak vás zastihneme?" subtitle="Použijeme jen k zaslání posudku a domluvě termínu. Nikam jinam."/>
@@ -544,20 +568,27 @@ function StepContact({ data, update }) {
           <span className="block text-sm font-display font-semibold text-ink mb-2">Telefon *</span>
           <input
             data-testid="input-phone"
-            type="tel" value={data.phone} onChange={(e) => update({ phone: e.target.value })}
-            className="w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none focus:border-blue transition-colors" placeholder="+420 …"/>
+            type="tel" inputMode="tel" required aria-required="true" aria-invalid={phoneInvalid}
+            value={data.phone} onChange={(e) => update({ phone: e.target.value })}
+            className={`w-full rounded-2xl border bg-white px-4 py-3 outline-none transition-colors ${phoneInvalid ? "border-red-400 focus:border-red-500" : "border-line focus:border-blue"}`}
+            placeholder="+420 …"/>
+          {phoneInvalid && <span className="mt-1 block text-xs text-red-600" data-testid="error-phone">Zadejte platné telefonní číslo.</span>}
         </label>
         <label className="block">
           <span className="block text-sm font-display font-semibold text-ink mb-2">E-mail (volitelné)</span>
           <input
             data-testid="input-email"
-            type="email" value={data.email} onChange={(e) => update({ email: e.target.value })}
-            className="w-full rounded-2xl border border-line bg-white px-4 py-3 outline-none focus:border-blue transition-colors" placeholder="jan@email.cz"/>
+            type="email" inputMode="email" aria-invalid={emailInvalid}
+            value={data.email} onChange={(e) => update({ email: e.target.value })}
+            className={`w-full rounded-2xl border bg-white px-4 py-3 outline-none transition-colors ${emailInvalid ? "border-red-400 focus:border-red-500" : "border-line focus:border-blue"}`}
+            placeholder="jan@email.cz"/>
+          {emailInvalid && <span className="mt-1 block text-xs text-red-600" data-testid="error-email">Zkontrolujte formát e-mailu.</span>}
         </label>
       </div>
 
       <label className="mt-5 flex items-start gap-3 cursor-pointer" data-testid="field-consent">
         <input type="checkbox" checked={data.consent} onChange={(e) => update({ consent: e.target.checked })} data-testid="input-consent"
+          required aria-required="true"
           className="mt-1 w-5 h-5 accent-[#0099DB] cursor-pointer"/>
         <span className="text-sm text-slateMuted">
           Souhlasím se zpracováním osobních údajů pro účely kontaktování ohledně poptávky.

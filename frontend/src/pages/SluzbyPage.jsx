@@ -6,6 +6,7 @@ import { SERVICES } from "../data/content";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Seo from "../components/Seo";
 
 const Lucide = ({ name, ...props }) => {
   const Icon = Icons[name] || Icons.Sparkles;
@@ -15,6 +16,11 @@ const Lucide = ({ name, ...props }) => {
 export default function SluzbyPage() {
   return (
     <>
+      <Seo
+        title="Služby — čištění fasád, dlažby, střech a teras | smyjemeto.cz"
+        description="Vysokotlaké čištění fasád, zámkové dlažby, střech, teras a dřeva, příjezdových cest i plotů. Posudek a cena předem, úklid po nás v ceně."
+        path="/sluzby"
+      />
       {/* Header */}
       <section
         data-testid="services-header"

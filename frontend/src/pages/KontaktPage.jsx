@@ -4,6 +4,7 @@ import { Phone, Mail, MessageCircle, MapPin, Clock, ArrowRight } from "lucide-re
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Seo from "../components/Seo";
 import { CONTACT, waLink } from "../data/content";
 
 const CARDS = [
@@ -24,6 +25,11 @@ const CARDS = [
 export default function KontaktPage() {
   return (
     <>
+      <Seo
+        title="Kontakt — telefon, WhatsApp, e-mail | smyjemeto.cz"
+        description="Ozvěte se nám — nejrychleji přes WhatsApp s fotkou. Telefon i e-mail samozřejmě fungují taky. Dvůr Králové nad Labem a okolí."
+        path="/kontakt"
+      />
       <section
         className="relative overflow-hidden"
         style={{ background: "radial-gradient(900px 500px at 90% 0%, rgba(34,211,238,0.2), transparent 60%), linear-gradient(180deg,#F7FBFD 0%,#FFFFFF 100%)" }}

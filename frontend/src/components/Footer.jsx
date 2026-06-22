@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { CONTACT, waLink } from "../data/content";
+import { CITIES } from "../data/cities";
 import { Phone, Mail, MapPin, Clock, MessageCircle } from "lucide-react";
 
 export default function Footer() {
@@ -60,7 +61,22 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row gap-3 items-start md:items-center justify-between text-xs text-mist/60">
+        <div className="mt-10 pt-8 border-t border-white/10">
+          <h4 className="font-display font-bold text-white mb-3 text-sm">Kam jezdíme</h4>
+          <div className="flex flex-wrap gap-2">
+            {CITIES.map((c) => (
+              <Link
+                key={c.slug}
+                to={`/cisteni/${c.slug}`}
+                className="inline-flex items-center rounded-pill bg-white/5 hover:bg-white/10 text-mist/80 hover:text-aqua px-3 py-1.5 text-xs font-display font-semibold transition-colors"
+              >
+                {c.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row gap-3 items-start md:items-center justify-between text-xs text-mist/60">
           <span>© {new Date().getFullYear()} smyjemeto.cz — všechna práva vyhrazena.</span>
           <span>Čistota bez starostí — <span className="text-aqua font-semibold">Smyjemeto!</span></span>
         </div>

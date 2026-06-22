@@ -12,6 +12,18 @@ export default function CookieBanner() {
 
   const decide = (val) => {
     localStorage.setItem(KEY, val);
+    // Apply the consent decision to analytics (PostHog) immediately.
+    try {
+      const ph = window.posthog;
+      if (ph) {
+        if (val === "accepted") {
+          ph.opt_in_capturing?.();
+          ph.startSessionRecording?.();
+        } else {
+          ph.opt_out_capturing?.();
+        }
+      }
+    } catch (e) { /* analytics is best-effort */ }
     setOpen(false);
   };
 

@@ -5,6 +5,7 @@ import BeforeAfter from "../components/BeforeAfter";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Seo from "../components/Seo";
 import { PORTFOLIO, SERVICES } from "../data/content";
 import { AnimatePresence, motion } from "framer-motion";
 import api from "../lib/api";
@@ -30,6 +31,11 @@ export default function PredAPoPage() {
 
   return (
     <>
+      <Seo
+        title="Před a po — galerie našich zakázek | smyjemeto.cz"
+        description="Skutečné zakázky před a po vysokotlakém čištění. Fasády, dlažba, střechy, terasy i cesty. Posuňte slider a uvidíte rozdíl."
+        path="/pred-a-po"
+      />
       <section
         className="relative overflow-hidden"
         style={{ background: "linear-gradient(180deg,#F7FBFD 0%,#FFFFFF 100%)" }}

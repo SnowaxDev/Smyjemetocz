@@ -7,6 +7,7 @@ import WaveDivider from "../components/WaveDivider";
 import BeforeAfter from "../components/BeforeAfter";
 import BlurFade from "../components/BlurFade";
 import NumberTicker from "../components/NumberTicker";
+import Seo, { SITE_ORIGIN } from "../components/Seo";
 import { SERVICES, FAQ, VALUES, HOW, CONTACT, waLink } from "../data/content";
 import * as Icons from "lucide-react";
 import {
@@ -21,9 +22,36 @@ const Lucide = ({ name, ...props }) => {
   return <Icon {...props} />;
 };
 
+const HOME_JSONLD = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "smyjemeto.cz",
+  description:
+    "Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a příjezdových cest. Dvůr Králové nad Labem a okolí.",
+  url: SITE_ORIGIN,
+  telephone: CONTACT.phone,
+  email: CONTACT.email,
+  areaServed: { "@type": "City", name: "Dvůr Králové nad Labem" },
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Dvůr Králové nad Labem",
+    addressRegion: "Královéhradecký kraj",
+    addressCountry: "CZ",
+  },
+  openingHours: ["Mo-Fr 08:00-18:00", "Sa 09:00-14:00"],
+  priceRange: "$$",
+};
+
 export default function HomePage() {
   return (
     <>
+      <Seo
+        title="smyjemeto.cz — vysokotlaké čištění fasád, dlažby a střech | Dvůr Králové n. L."
+        description="Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a cest. Dvůr Králové nad Labem a okolí. Posudek zdarma, transparentní cena."
+        path="/"
+      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_JSONLD) }} />
+
       {/* ============== HERO ============== */}
       <section
         data-testid="hero-section"

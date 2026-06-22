@@ -2,10 +2,16 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Shield } from "lucide-react";
 import BlurFade from "../components/BlurFade";
+import Seo from "../components/Seo";
 
 export default function GdprPage() {
   return (
     <section className="bg-white">
+      <Seo
+        title="Ochrana osobních údajů (GDPR) | smyjemeto.cz"
+        description="Jak smyjemeto.cz zpracovává a chrání vaše osobní údaje z poptávkového formuláře. Vaše práva, doba uchování a kontakt."
+        path="/gdpr"
+      />
       <div className="container-x py-16 md:py-24 max-w-4xl">
         <BlurFade>
           <span className="inline-flex items-center gap-2 rounded-pill bg-mist text-blue px-4 py-1.5 text-xs font-display font-semibold">

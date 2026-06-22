@@ -43,14 +43,32 @@ export default function BeforeAfter({ before, after, alt = "Před a po", startAt
     updateFromEvent(clientX);
   };
 
+  const onKeyDown = (e) => {
+    let delta = 0;
+    if (e.key === "ArrowLeft") delta = -2;
+    else if (e.key === "ArrowRight") delta = 2;
+    else if (e.key === "Home") { setPos(0); e.preventDefault(); return; }
+    else if (e.key === "End") { setPos(100); e.preventDefault(); return; }
+    else return;
+    e.preventDefault();
+    setPos((p) => Math.max(0, Math.min(100, p + delta)));
+  };
+
   return (
     <div
       ref={containerRef}
       data-testid="before-after-slider"
-      className={`relative w-full overflow-hidden rounded-[32px] select-none cursor-ew-resize bg-mist ${className}`}
+      className={`relative w-full overflow-hidden rounded-[32px] select-none cursor-ew-resize bg-mist outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 ${className}`}
       onMouseDown={start}
       onTouchStart={start}
-      aria-label={alt}
+      onKeyDown={onKeyDown}
+      role="slider"
+      tabIndex={0}
+      aria-label={`${alt} — porovnání před a po, posuňte šipkami`}
+      aria-orientation="horizontal"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pos)}
     >
       <img src={after} alt={`${alt} — po`} className="block w-full h-full object-cover" draggable={false} />
       <div

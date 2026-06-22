@@ -1,10 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="cs">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0099DB" />
         <meta name="description" content="Smyjemeto.cz — profesionální vysokotlaké čištění fasád, dlažby, střech, teras a cest. Dvůr Králové n. L. a okolí. Posudek zdarma." />
+        <link rel="canonical" href="https://smyjemeto.cz/" />
+
+        <!-- Icons & PWA -->
+        <link rel="icon" href="%PUBLIC_URL%/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="%PUBLIC_URL%/favicon.svg" />
+        <link rel="manifest" href="%PUBLIC_URL%/site.webmanifest" />
+
+        <!-- Open Graph / Twitter (defaults; per-page values are set at runtime) -->
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="smyjemeto.cz" />
+        <meta property="og:locale" content="cs_CZ" />
+        <meta property="og:title" content="smyjemeto.cz — vysokotlaké čištění | Dvůr Králové n. L." />
+        <meta property="og:description" content="Profesionální vysokotlaké čištění fasád, dlažby, střech, teras a cest. Posudek zdarma, transparentní cena." />
+        <meta property="og:url" content="https://smyjemeto.cz/" />
+        <meta property="og:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="smyjemeto.cz — vysokotlaké čištění | Dvůr Králové n. L." />
+        <meta name="twitter:description" content="Profesionální vysokotlaké čištění fasád, dlažby, střech, teras a cest. Posudek zdarma." />
+        <meta name="twitter:image" content="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop" />
+
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <!--
@@ -147,11 +167,21 @@
             posthog.init("phc_xAvL2Iq4tFmANRE7kzbKwaSqp1HJjN7x48s3vr0CMjs", {
                 api_host: "https://us.i.posthog.com",
                 person_profiles: "identified_only", // or 'always' to create profiles for anonymous users as well,
+                // GDPR/ePrivacy: stay silent until the visitor accepts analytics cookies.
+                opt_out_capturing_by_default: true,
+                disable_session_recording: true,
                 session_recording: {
                     recordCrossOriginIframes: true,
                     capturePerformance: false,
                 },
             });
+            // Honor a previously stored consent decision (cookie banner sets this).
+            try {
+                if (localStorage.getItem("smyjemeto_cookie_consent") === "accepted") {
+                    posthog.opt_in_capturing();
+                    posthog.startSessionRecording();
+                }
+            } catch (e) {}
         </script>
     </body>
 </html>

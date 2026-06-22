@@ -4,11 +4,17 @@ import { ArrowRight, MapPin, Sparkles, Heart, ShieldCheck } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Seo from "../components/Seo";
 import { TEAM, CONTACT } from "../data/content";
 
 export default function ONasPage() {
   return (
     <>
+      <Seo
+        title="O nás — domácí parta z Dvora Králové | smyjemeto.cz"
+        description="Mladý tým z Dvora Králové, který baví vidět rozdíl. Pracujeme s vodou, hlavou a respektem k povrchům. Posudek a cena předem."
+        path="/o-nas"
+      />
       <section
         className="relative overflow-hidden"
         style={{ background: "linear-gradient(180deg,#F7FBFD 0%,#FFFFFF 100%)" }}

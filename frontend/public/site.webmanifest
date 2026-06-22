@@ -1,0 +1,14 @@
+{
+  "name": "smyjemeto.cz — vysokotlaké čištění",
+  "short_name": "smyjemeto.cz",
+  "description": "Profesionální vysokotlaké čištění fasád, dlažby, střech, teras a cest. Dvůr Králové nad Labem a okolí.",
+  "lang": "cs",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0099DB",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

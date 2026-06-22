@@ -12,6 +12,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import logging
 import asyncio
 import re
+import html
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Literal
 import uuid
@@ -45,6 +46,7 @@ ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'changeme')
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
+        boot_log = logging.getLogger("startup")
         existing = await db.users.find_one({"email": ADMIN_EMAIL.lower()})
         if existing is None:
             await db.users.insert_one({
@@ -53,13 +55,22 @@ async def lifespan(app: FastAPI):
                 "role": "admin",
                 "created_at": datetime.now(timezone.utc).isoformat(),
             })
-            logger_boot = logging.getLogger("startup")
-            logger_boot.info(f"Seeded admin {ADMIN_EMAIL}")
-        elif not verify_password(ADMIN_PASSWORD, existing["password_hash"]):
-            await db.users.update_one(
-                {"email": ADMIN_EMAIL.lower()},
-                {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}},
-            )
+            boot_log.info(f"Seeded admin {ADMIN_EMAIL}")
+            if ADMIN_PASSWORD == "changeme":
+                boot_log.warning(
+                    "ADMIN_PASSWORD not set — admin seeded with insecure default 'changeme'. "
+                    "Set the ADMIN_PASSWORD env var before going live."
+                )
+        else:
+            # Only rotate the password when it is *explicitly* provided via env
+            # (never silently reset it to the default on every boot).
+            env_pw = os.environ.get("ADMIN_PASSWORD")
+            if env_pw and env_pw != "changeme" and not verify_password(env_pw, existing["password_hash"]):
+                await db.users.update_one(
+                    {"email": ADMIN_EMAIL.lower()},
+                    {"$set": {"password_hash": hash_password(env_pw)}},
+                )
+                boot_log.info("Admin password rotated from ADMIN_PASSWORD env var.")
         await db.users.create_index("email", unique=True)
         await db.leads.create_index([("created_at", -1)])
         await db.leads.create_index("status")
@@ -127,6 +138,11 @@ async def require_admin(request: Request) -> dict:
 
 
 # ============== Models ==============
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_FILL_MS = 2500              # forms filled faster than this are almost certainly bots
+MAX_PHOTO_BYTES = 4_500_000     # per-photo cap (base64 chars)
+MAX_PHOTOS_TOTAL_BYTES = 12_000_000  # keep the whole document well under Mongo's 16MB BSON limit
+
 ServiceLiteral = Literal['fasada', 'dlazba', 'strecha', 'terasa', 'cesta', 'ploty', 'jine']
 LeadStatus = Literal['new', 'contacted', 'scheduled', 'done', 'archived', 'rejected']
 
@@ -240,11 +256,14 @@ def render_lead_email_html(lead: Lead) -> str:
         ("Souhlas", "Ano" if lead.consent else "Ne"),
         ("Čas", lead.created_at.strftime("%d.%m.%Y %H:%M")),
     ]
+    # Escape every value — these come from untrusted form input and must not be able to
+    # inject markup / links into the notification e-mail.
     rows_html = "".join(
-        f"<tr><td style='padding:8px 12px;color:#5D7488;font-size:13px;border-bottom:1px solid #E8EEF2;width:140px'>{k}</td>"
-        f"<td style='padding:8px 12px;color:#0A1F33;font-size:14px;border-bottom:1px solid #E8EEF2'>{v}</td></tr>"
+        f"<tr><td style='padding:8px 12px;color:#5D7488;font-size:13px;border-bottom:1px solid #E8EEF2;width:140px'>{html.escape(str(k))}</td>"
+        f"<td style='padding:8px 12px;color:#0A1F33;font-size:14px;border-bottom:1px solid #E8EEF2'>{html.escape(str(v))}</td></tr>"
         for k, v in rows
     )
+    phone_href = re.sub(r"[^\d+]", "", lead.phone)
     return f"""<!doctype html><html><body style="margin:0;background:#E8EEF2;font-family:Inter,Arial,sans-serif">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#E8EEF2;padding:32px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,0.08)">
@@ -252,7 +271,7 @@ def render_lead_email_html(lead: Lead) -> str:
 <h1 style="margin:0;color:#fff;font-family:Montserrat,Arial,sans-serif;font-size:22px;font-weight:800">Nová poptávka — smyjemeto.cz</h1>
 <p style="margin:6px 0 0;color:rgba(255,255,255,0.9);font-size:14px">Někdo si vyžádal bezplatný posudek.</p></td></tr>
 <tr><td style="padding:24px 32px"><table width="100%" cellpadding="0" cellspacing="0">{rows_html}</table></td></tr>
-<tr><td style="padding:0 32px 28px"><a href="tel:{lead.phone}" style="display:inline-block;background:#0099DB;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-family:Montserrat,Arial,sans-serif">Zavolat zpět</a></td></tr>
+<tr><td style="padding:0 32px 28px"><a href="tel:{phone_href}" style="display:inline-block;background:#0099DB;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-family:Montserrat,Arial,sans-serif">Zavolat zpět</a></td></tr>
 <tr><td style="background:#0A1F33;padding:18px 32px;color:#E8EEF2;font-size:12px">smyjemeto.cz · vysokotlaké čištění · Dvůr Králové n. L.</td></tr>
 </table></td></tr></table></body></html>"""
 
@@ -272,12 +291,14 @@ async def send_lead_emails(lead: Lead):
 
     if lead.email:
         try:
+            safe_name = html.escape(lead.name) if lead.name else ""
+            safe_phone = html.escape(lead.phone)
             confirm_html = f"""<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:32px">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,.08)">
 <div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px;color:#fff">
 <h2 style="margin:0;font-family:Montserrat,Arial,sans-serif;font-size:22px">Děkujeme, ozveme se vám!</h2></div>
-<div style="padding:24px;color:#0A1F33"><p style="margin:0 0 12px">Dobrý den{(' ' + lead.name) if lead.name else ''},</p>
-<p style="margin:0 0 12px">přijali jsme vaši poptávku na <b>{label}</b>. Brzy se vám ozveme na číslo <b>{lead.phone}</b> a domluvíme bezplatný posudek.</p>
+<div style="padding:24px;color:#0A1F33"><p style="margin:0 0 12px">Dobrý den{(' ' + safe_name) if safe_name else ''},</p>
+<p style="margin:0 0 12px">přijali jsme vaši poptávku na <b>{label}</b>. Brzy se vám ozveme na číslo <b>{safe_phone}</b> a domluvíme bezplatný posudek.</p>
 <p style="margin:0;color:#5D7488;font-size:13px">Tým smyjemeto.cz</p></div></div></div>"""
             await asyncio.to_thread(resend.Emails.send, {
                 "from": SENDER_EMAIL, "to": [lead.email],
@@ -301,21 +322,43 @@ async def health():
 @api_router.post("/lead", response_model=LeadResponse)
 @limiter.limit("6/hour")
 async def create_lead(request: Request, payload: LeadCreate):
-    # honeypot
+    # honeypot — hidden field only bots fill in
     if payload.website and payload.website.strip():
         return LeadResponse(id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc))
+
+    # timing trap — only enforced when the client provided started_at (real form does);
+    # submissions completed inhumanly fast are treated like the honeypot (silent accept).
+    if payload.started_at:
+        try:
+            now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+            elapsed_ms = now_ms - int(payload.started_at)
+            if 0 <= elapsed_ms < MIN_FILL_MS:
+                return LeadResponse(id=str(uuid.uuid4()), created_at=datetime.now(timezone.utc))
+        except (ValueError, TypeError):
+            pass
 
     if not payload.consent:
         raise HTTPException(status_code=400, detail="Bez souhlasu se zpracováním nelze odeslat.")
 
-    # cap photos size — 5 photos x 3MB base64
-    photos = (payload.photos or [])[:5]
-    photos = [p for p in photos if isinstance(p, str) and len(p) < 4_500_000]
+    # cap photos — per-photo and total, so the lead document stays under Mongo's 16MB BSON limit
+    photos = []
+    total = 0
+    for p in (payload.photos or [])[:5]:
+        if not (isinstance(p, str) and len(p) < MAX_PHOTO_BYTES):
+            continue
+        if total + len(p) > MAX_PHOTOS_TOTAL_BYTES:
+            break
+        photos.append(p)
+        total += len(p)
+
+    # validate e-mail format — drop silently if malformed (it is optional; the lead still saves)
+    email_clean = (payload.email or "").strip()
+    email = email_clean if email_clean and EMAIL_RE.match(email_clean) else None
 
     lead = Lead(
         name=(payload.name or "").strip() or None,
         phone=payload.phone.strip(),
-        email=(payload.email or "").strip() or None,
+        email=email,
         service=payload.service,
         city=(payload.city or "").strip() or None,
         message=(payload.message or "").strip() or None,
@@ -439,10 +482,16 @@ async def admin_delete_portfolio(item_id: str, admin=Depends(require_admin)):
 
 # ============== Wire up ==============
 app.include_router(api_router)
+
+# CORS — the API is stateless (Bearer token in Authorization header), so credentialed
+# cookies are not needed. A wildcard origin together with allow_credentials=True is both
+# invalid per the CORS spec and insecure, so we only enable credentials when origins are pinned.
+_cors_origins = [o.strip() for o in os.environ.get('CORS_ORIGINS', '*').split(',') if o.strip()]
+_allow_all_origins = _cors_origins == ['*'] or not _cors_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_credentials=not _allow_all_origins,
+    allow_origins=_cors_origins or ['*'],
     allow_methods=["*"],
     allow_headers=["*"],
 )
