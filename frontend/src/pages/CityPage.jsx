@@ -4,6 +4,7 @@ import { ArrowRight, MapPin, Check, Phone } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Button from "../components/Button";
 import Seo from "../components/Seo";
 import { CITIES } from "../data/cities";
 import { SERVICES, CONTACT, waLink } from "../data/content";
@@ -44,19 +45,19 @@ export default function CityPage() {
             <span className="inline-flex items-center gap-2 rounded-pill bg-white border border-line px-4 py-1.5 text-xs font-display font-semibold text-blue">
               <MapPin className="w-3.5 h-3.5" /> {city.region}
             </span>
-            <h1 className="mt-5 font-display text-4xl md:text-6xl font-black text-ink leading-[0.95]">
+            <h1 className="mt-5 font-display text-4xl sm:text-5xl lg:text-6xl font-black text-ink leading-[0.95]">
               Vysokotlaké čištění <span className="text-blue">{city.name}</span> a okolí.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl">
               Jezdíme k vám pravidelně. Fasády, dlažby, střechy, terasy, příjezdové cesty i ploty — vyčistíme tak, jako by to byly naše. Posudek zdarma, transparentní cena.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link to="/poptavka" className="inline-flex items-center gap-2 rounded-pill bg-blue text-white px-6 py-3 font-display font-semibold shadow-water hover:bg-ink transition-colors">
+              <Button to="/poptavka">
                 Posudek zdarma <ArrowRight className="w-5 h-5" />
-              </Link>
-              <a href={CONTACT.phoneLink} className="inline-flex items-center gap-2 rounded-pill bg-white border border-line text-ink px-6 py-3 font-display font-semibold hover:border-blue hover:text-blue transition-colors">
+              </Button>
+              <Button href={CONTACT.phoneLink} variant="secondary">
                 <Phone className="w-5 h-5" /> {CONTACT.phone}
-              </a>
+              </Button>
             </div>
           </BlurFade>
         </div>
@@ -71,9 +72,9 @@ export default function CityPage() {
           </BlurFade>
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {SERVICES.map((s) => (
-              <Link key={s.slug} to="/sluzby" className="group block rounded-[28px] bg-white border border-line overflow-hidden hover:shadow-water hover:border-blue/30 transition-all hover:-translate-y-1">
+              <Link key={s.slug} to={`/sluzby#${s.slug}`} className="group block rounded-[28px] bg-white border border-line overflow-hidden hover:shadow-water hover:border-blue/30 transition-all hover:-translate-y-1">
                 <div className="aspect-[16/10] overflow-hidden">
-                  <img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <img src={s.image} alt={s.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 </div>
                 <div className="p-5">
                   <h3 className="font-display text-xl font-bold text-ink">{s.title} {city.name}</h3>
@@ -121,12 +122,12 @@ export default function CityPage() {
                 <p className="text-white/90 mt-3">Pošlete fotku, do 24 hodin víte, kolik to bude.</p>
               </div>
               <div className="flex flex-wrap gap-3 md:justify-end">
-                <Link to="/poptavka" className="inline-flex items-center gap-2 rounded-pill bg-white text-blue px-6 py-3 font-display font-semibold shadow-soft hover:bg-ink hover:text-white transition-colors">
+                <Button to="/poptavka" variant="light" data-testid="city-cta-primary">
                   Chci posudek <ArrowRight className="w-5 h-5" />
-                </Link>
-                <a href={waLink()} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-pill bg-[#25D366] text-white px-6 py-3 font-display font-semibold hover:-translate-y-0.5 transition-transform">
+                </Button>
+                <Button href={waLink()} target="_blank" rel="noreferrer" variant="whatsapp" data-testid="city-cta-whatsapp">
                   WhatsApp
-                </a>
+                </Button>
               </div>
             </div>
           </div>

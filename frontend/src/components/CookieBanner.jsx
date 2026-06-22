@@ -35,7 +35,7 @@ export default function CookieBanner() {
     >
       <h3 className="font-display font-bold text-ink">Cookies a soukromí</h3>
       <p className="text-sm text-slateMuted mt-2">
-        Používáme jen nezbytné cookies pro fungování webu a anonymní analytiku, abychom mohli zlepšovat obsah.
+        Používáme nezbytné cookies pro fungování webu. Případnou anonymní analytiku spustíme jen s vaším souhlasem.
         Detaily najdete v <a href="/gdpr" className="text-blue underline">GDPR</a>.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">

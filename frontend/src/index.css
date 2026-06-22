@@ -33,7 +33,7 @@
         --color-ink: #0a1f33;
         --color-aqua: #22d3ee;
         --color-mist: #e8eef2;
-        --color-slate: #5d7488;
+        --color-slate: #4f6478;
         --color-line: #d7e0e8;
         --color-whatsapp: #25d366;
     }
@@ -97,37 +97,6 @@ body {
     pointer-events: none;
 }
 
-/* Water wave drift */
-@keyframes wave-drift {
-    0% {
-        transform: translateX(0);
-    }
-    100% {
-        transform: translateX(-50%);
-    }
-}
-.wave-drift {
-    animation: wave-drift 18s linear infinite;
-}
-
-/* Shimmer for CTA */
-@keyframes shimmer {
-    0% {
-        background-position: -200% 0;
-    }
-    100% {
-        background-position: 200% 0;
-    }
-}
-.btn-shimmer {
-    position: relative;
-    background:
-        linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent)
-            #0099db;
-    background-size: 200% 100%;
-    animation: shimmer 3s linear infinite;
-}
-
 /* Spray dotted lines */
 @keyframes spray-pulse {
     0%,
@@ -160,9 +129,6 @@ body {
 }
 .text-ink {
     color: var(--color-ink);
-}
-.text-slate-muted {
-    color: var(--color-slate);
 }
 .text-blue {
     color: var(--color-blue);

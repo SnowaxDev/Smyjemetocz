@@ -1,9 +1,9 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { Phone, Mail, MessageCircle, MapPin, Clock, ArrowRight } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Button from "../components/Button";
 import Seo from "../components/Seo";
 import { CONTACT, waLink } from "../data/content";
 
@@ -38,7 +38,7 @@ export default function KontaktPage() {
         <div className="container-x py-20 md:py-24 text-center">
           <BlurFade>
             <span className="inline-block rounded-pill bg-white border border-line px-4 py-1.5 text-xs font-display font-semibold text-blue">KONTAKT</span>
-            <h1 className="mt-5 font-display text-5xl md:text-6xl font-black text-ink">
+            <h1 className="mt-5 font-display text-4xl sm:text-5xl lg:text-6xl font-black text-ink">
               Stačí jedna zpráva — <span className="text-blue">a smyjeme to</span>.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
@@ -85,12 +85,9 @@ export default function KontaktPage() {
                 <li className="flex items-start gap-3"><Mail className="w-5 h-5 text-blue mt-0.5"/> <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a></li>
                 <li className="flex items-start gap-3"><Phone className="w-5 h-5 text-blue mt-0.5"/> <a href={CONTACT.phoneLink} className="hover:text-blue">{CONTACT.phone}</a></li>
               </ul>
-              <Link
-                to="/poptavka"
-                className="mt-8 inline-flex items-center gap-2 rounded-pill bg-blue text-white px-6 py-3 font-display font-semibold shadow-water hover:bg-ink transition-colors"
-              >
+              <Button to="/poptavka" className="mt-8">
                 Posudek zdarma <ArrowRight className="w-4 h-4" />
-              </Link>
+              </Button>
             </div>
           </BlurFade>
           <BlurFade delay={0.1}>

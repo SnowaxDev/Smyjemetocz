@@ -20,7 +20,7 @@ module.exports = {
                 ink: '#0A1F33',
                 aqua: '#22D3EE',
                 mist: '#E8EEF2',
-                slateMuted: '#5D7488',
+                slateMuted: '#4F6478',
                 line: '#D7E0E8',
                 whatsapp: '#25D366',
                 background: 'hsl(var(--background))',

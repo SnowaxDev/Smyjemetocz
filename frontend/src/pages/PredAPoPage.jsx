@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, X, Maximize2 } from "lucide-react";
 import BeforeAfter from "../components/BeforeAfter";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Button from "../components/Button";
 import Seo from "../components/Seo";
 import { PORTFOLIO, SERVICES } from "../data/content";
 import { AnimatePresence, motion } from "framer-motion";
@@ -46,11 +46,11 @@ export default function PredAPoPage() {
             <span className="inline-block rounded-pill bg-white border border-line px-4 py-1.5 text-xs font-display font-semibold text-blue">
               GALERIE PŘED / PO
             </span>
-            <h1 className="mt-5 font-display text-5xl md:text-6xl font-black text-ink">
+            <h1 className="mt-5 font-display text-4xl sm:text-5xl lg:text-6xl font-black text-ink">
               Posuňte. Uvidíte <span className="text-blue">rozdíl</span>.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
-              Skutečné zakázky. Bez retuše. Klepněte na fotku a posouvejte.
+              Skutečné zakázky. Bez retuše. Klepněte na fotku a porovnejte posuvníkem.
             </p>
           </BlurFade>
         </div>
@@ -85,8 +85,11 @@ export default function PredAPoPage() {
                 data-testid={`portfolio-item-${p.id}`}
                 className="block w-full text-left rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
               >
-                <div className="aspect-[4/3]">
-                  <BeforeAfter before={p.before} after={p.after} alt={p.title} startAt={55} className="rounded-none" />
+                <div className="relative aspect-[4/3]">
+                  <BeforeAfter before={p.before} after={p.after} alt={p.title} startAt={55} interactive={false} className="rounded-none" />
+                  <span className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1 text-xs font-display font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                    Porovnat <Maximize2 className="w-3.5 h-3.5" />
+                  </span>
                 </div>
                 <div className="p-5">
                   <h3 className="font-display font-bold text-ink">{p.title}</h3>
@@ -137,12 +140,9 @@ export default function PredAPoPage() {
         <div className="container-x py-14 text-center">
           <BlurFade>
             <h3 className="font-display text-3xl md:text-4xl font-black text-ink">Chcete být náš další „před a po"?</h3>
-            <Link
-              to="/poptavka"
-              className="mt-6 inline-flex items-center gap-2 rounded-pill bg-blue text-white px-7 py-4 font-display font-semibold shadow-water hover:bg-ink transition-colors"
-            >
+            <Button to="/poptavka" size="lg" glow className="mt-6">
               Posudek zdarma <ArrowRight className="w-5 h-5" />
-            </Link>
+            </Button>
           </BlurFade>
         </div>
       </section>

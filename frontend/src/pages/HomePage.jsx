@@ -1,12 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles, Phone, Star, Check } from "lucide-react";
+import { ArrowRight, Sparkles, Phone, Check } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import WaveDivider from "../components/WaveDivider";
 import BeforeAfter from "../components/BeforeAfter";
 import BlurFade from "../components/BlurFade";
 import NumberTicker from "../components/NumberTicker";
+import Button from "../components/Button";
 import Seo, { SITE_ORIGIN } from "../components/Seo";
 import { SERVICES, FAQ, VALUES, HOW, CONTACT, waLink } from "../data/content";
 import * as Icons from "lucide-react";
@@ -83,23 +84,14 @@ export default function HomePage() {
             </BlurFade>
             <BlurFade delay={0.3}>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/poptavka"
-                  data-testid="hero-cta-primary"
-                  className="relative inline-flex items-center gap-2 rounded-pill bg-blue text-white px-7 py-4 font-display font-semibold shadow-water hover:bg-ink transition-colors group"
-                >
-                  <span className="absolute inset-0 rounded-pill bg-aqua/40 blur-xl opacity-70 group-hover:opacity-100 transition-opacity -z-0" />
-                  <span className="relative">Bezplatný posudek</span>
-                  <ArrowRight className="w-5 h-5 relative transition-transform group-hover:translate-x-0.5" />
-                </Link>
-                <a
-                  href={CONTACT.phoneLink}
-                  data-testid="hero-cta-phone"
-                  className="inline-flex items-center gap-2 rounded-pill bg-white border border-line text-ink px-6 py-4 font-display font-semibold hover:border-blue hover:text-blue transition-colors"
-                >
+                <Button to="/poptavka" size="lg" glow data-testid="hero-cta-primary">
+                  Bezplatný posudek
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                </Button>
+                <Button href={CONTACT.phoneLink} variant="secondary" size="lg" data-testid="hero-cta-phone">
                   <Phone className="w-5 h-5" />
                   {CONTACT.phone}
-                </a>
+                </Button>
               </div>
             </BlurFade>
 
@@ -140,18 +132,18 @@ export default function HomePage() {
                   ))}
                 </svg>
 
-                {/* Floating mini card */}
+                {/* Floating trust card */}
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.7 }}
-                  className="absolute -left-4 bottom-6 md:left-6 md:bottom-6 bg-white rounded-[24px] p-4 shadow-soft border border-line max-w-[220px]"
+                  className="absolute left-3 bottom-3 md:left-6 md:bottom-6 bg-white rounded-[24px] p-4 shadow-soft border border-line max-w-[230px]"
                 >
-                  <div className="flex items-center gap-1 text-blue">
-                    {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-blue" />)}
+                  <div className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-blue/10 text-blue">
+                    <Sparkles className="w-4 h-4" />
                   </div>
-                  <p className="text-sm font-display font-semibold text-ink mt-1">„Před a po — neuvěřitelný rozdíl."</p>
-                  <p className="text-xs text-slateMuted mt-0.5">Pan Novák · Trutnov</p>
+                  <p className="text-sm font-display font-bold text-ink mt-2">Posudek zdarma</p>
+                  <p className="text-xs text-slateMuted mt-0.5">Pošlete fotku — ozveme se obvykle do 24 hodin.</p>
                 </motion.div>
               </div>
             </BlurFade>
@@ -162,13 +154,14 @@ export default function HomePage() {
       </section>
 
       {/* ============== METRICS / STATS ============== */}
+      {/* Truthful claims only — swap for real numbers (zákazníci, m²) once available. */}
       <section className="bg-white">
         <div className="container-x py-10 grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { v: 320, s: "+", label: "spokojených zákazníků" },
-            { v: 6, s: "", label: "let zkušeností" },
-            { v: 4500, s: " m²", label: "vyčištěné plochy" },
-            { v: 24, s: " h", label: "průměrná doba odezvy" },
+            { v: 0, s: " Kč", label: "posudek zdarma" },
+            { v: 24, s: " h", label: "obvyklá doba odezvy" },
+            { v: 6, s: "", label: "povrchů, které čistíme" },
+            { v: 100, s: " %", label: "úklid po nás v ceně" },
           ].map((m, i) => (
             <BlurFade key={i} delay={i * 0.08}>
               <div className="rounded-[24px] bg-mist border border-line p-6 text-center">
@@ -227,12 +220,12 @@ export default function HomePage() {
             {SERVICES.map((s, i) => (
               <BlurFade key={s.slug} delay={i * 0.05}>
                 <Link
-                  to={`/sluzby`}
+                  to={`/sluzby#${s.slug}`}
                   data-testid={`service-card-${s.slug}`}
                   className="group block rounded-[32px] bg-white border border-line overflow-hidden hover:shadow-water transition-all hover:-translate-y-1"
                 >
                   <div className="aspect-[16/10] overflow-hidden">
-                    <img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <img src={s.image} alt={s.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   </div>
                   <div className="p-6">
                     <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue/10 text-blue mb-3">
@@ -322,21 +315,12 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 md:justify-end">
-                <Link
-                  to="/poptavka"
-                  data-testid="cta-band-primary"
-                  className="inline-flex items-center gap-2 rounded-pill bg-white text-blue px-7 py-4 font-display font-semibold shadow-soft hover:bg-ink hover:text-white transition-colors"
-                >
+                <Button to="/poptavka" variant="light" size="lg" data-testid="cta-band-primary">
                   Chci posudek zdarma <ArrowRight className="w-5 h-5" />
-                </Link>
-                <a
-                  href={waLink()}
-                  target="_blank" rel="noreferrer"
-                  data-testid="cta-band-whatsapp"
-                  className="inline-flex items-center gap-2 rounded-pill bg-[#25D366] text-white px-7 py-4 font-display font-semibold hover:-translate-y-0.5 transition-transform"
-                >
+                </Button>
+                <Button href={waLink()} target="_blank" rel="noreferrer" variant="whatsapp" size="lg" data-testid="cta-band-whatsapp">
                   WhatsApp
-                </a>
+                </Button>
               </div>
             </div>
           </div>
@@ -352,12 +336,9 @@ export default function HomePage() {
                 <span className="text-sm font-display font-semibold text-blue">ČASTÉ DOTAZY</span>
                 <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Než se zeptáte.</h2>
                 <p className="text-slateMuted text-lg mt-4">Nenašli jste odpověď? Zavolejte, napište nebo nám pošlete fotku.</p>
-                <Link
-                  to="/poptavka"
-                  className="mt-6 inline-flex items-center gap-2 rounded-pill bg-blue text-white px-6 py-3 font-display font-semibold shadow-water hover:bg-ink transition-colors"
-                >
+                <Button to="/poptavka" className="mt-6">
                   Zeptat se <ArrowRight className="w-5 h-5" />
-                </Link>
+                </Button>
               </BlurFade>
             </div>
             <div className="md:col-span-7">

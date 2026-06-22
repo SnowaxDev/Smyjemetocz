@@ -1,11 +1,12 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 import * as Icons from "lucide-react";
 import { SERVICES } from "../data/content";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
+import Button from "../components/Button";
 import Seo from "../components/Seo";
 
 const Lucide = ({ name, ...props }) => {
@@ -14,6 +15,17 @@ const Lucide = ({ name, ...props }) => {
 };
 
 export default function SluzbyPage() {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const id = hash.replace("#", "");
+    const t = setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [hash]);
+
   return (
     <>
       <Seo
@@ -36,7 +48,7 @@ export default function SluzbyPage() {
             <span className="inline-block rounded-pill bg-white border border-line px-4 py-1.5 text-xs font-display font-semibold text-blue">
               SLUŽBY
             </span>
-            <h1 className="mt-5 font-display text-5xl md:text-6xl font-black text-ink">
+            <h1 className="mt-5 font-display text-4xl sm:text-5xl lg:text-6xl font-black text-ink">
               Co umíme <span className="text-blue">smýt</span>.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
@@ -52,10 +64,10 @@ export default function SluzbyPage() {
         <div className="container-x py-16 md:py-20 grid md:grid-cols-2 gap-8">
           {SERVICES.map((s, i) => (
             <BlurFade key={s.slug} delay={(i % 2) * 0.1}>
-              <div className="rounded-[40px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all">
+              <div id={s.slug} className="scroll-mt-28 rounded-[40px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all">
                 <div className="grid md:grid-cols-2">
                   <div className="aspect-[4/3] md:aspect-auto overflow-hidden">
-                    <img src={s.image} alt={s.title} className="w-full h-full object-cover" />
+                    <img src={s.image} alt={s.title} loading="lazy" className="w-full h-full object-cover" />
                   </div>
                   <div className="p-7">
                     <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-blue/10 text-blue">
@@ -68,13 +80,9 @@ export default function SluzbyPage() {
                       <li className="inline-flex items-center gap-2"><Check className="w-4 h-4 text-blue" /> Šetrné k povrchu i okolí.</li>
                       <li className="inline-flex items-center gap-2"><Check className="w-4 h-4 text-blue" /> Úklid po nás v ceně.</li>
                     </ul>
-                    <Link
-                      to="/poptavka"
-                      data-testid={`service-cta-${s.slug}`}
-                      className="mt-6 inline-flex items-center gap-2 rounded-pill bg-blue text-white px-5 py-3 text-sm font-display font-semibold shadow-water hover:bg-ink transition-colors"
-                    >
+                    <Button to="/poptavka" size="sm" data-testid={`service-cta-${s.slug}`} className="mt-6">
                       Posudek zdarma <ArrowRight className="w-4 h-4" />
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -93,12 +101,9 @@ export default function SluzbyPage() {
             <p className="text-slateMuted mt-3 max-w-xl mx-auto">
               Pošlete fotku přes WhatsApp — během chvíle vám napíšeme, jestli to zvládneme.
             </p>
-            <Link
-              to="/poptavka"
-              className="mt-6 inline-flex items-center gap-2 rounded-pill bg-blue text-white px-7 py-4 font-display font-semibold shadow-water hover:bg-ink transition-colors"
-            >
+            <Button to="/poptavka" size="lg" glow className="mt-6">
               Zeptat se zdarma <ArrowRight className="w-5 h-5" />
-            </Link>
+            </Button>
           </BlurFade>
         </div>
       </section>
