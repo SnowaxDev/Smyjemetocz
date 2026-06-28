@@ -38,9 +38,9 @@ Frontend potřebuje znát URL backendu, proto jde až jako poslední.
 
 ## 2. Backend na Render
 
-V repu je připravený **`render.yaml`** (Blueprint) a slim **`backend/requirements-render.txt`**
-(jen závislosti, které backend reálně potřebuje — bez emergent balíků z původního
-`requirements.txt`, které by se na Renderu nenainstalovaly).
+V repu je připravený **`render.yaml`** (Blueprint) a `backend/requirements.txt` obsahuje
+jen závislosti, které backend reálně potřebuje (bez emergent balíků jako
+`emergentintegrations` nebo privátního litellm wheelu, které se na Renderu nenainstalují).
 
 ### Varianta A — Blueprint (doporučeno)
 1. Render → **New → Blueprint** → vyber tento repozitář.
@@ -56,7 +56,7 @@ V repu je připravený **`render.yaml`** (Blueprint) a slim **`backend/requireme
 ### Varianta B — ručně (New → Web Service)
 - **Root Directory:** `backend`
 - **Runtime:** Python
-- **Build Command:** `pip install -r requirements-render.txt`
+- **Build Command:** `pip install -r requirements.txt`
 - **Start Command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
 - **Health Check Path:** `/api/health`
 - Přidej stejné env proměnné jako výše (viz `backend/.env.example`).
@@ -115,7 +115,7 @@ CORS_ORIGINS=https://smyjemeto.vercel.app
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-render.txt
+pip install -r requirements.txt
 cp .env.example .env      # a vyplň MONGO_URL, JWT_SECRET, ADMIN_PASSWORD
 uvicorn server:app --reload --port 8000
 ```
@@ -191,7 +191,7 @@ denied) a začne sbírat data až po souhlasu v cookie liště.
 
 - **Kontakty (telefon, WhatsApp, IČO)** jsou zatím placeholdery v
   `frontend/src/data/content.js` — až je doplníš, redeploy Vercelu je promítne.
-- Původní `backend/requirements.txt` (emergent prostředí) zůstává zachovaný;
-  pro Render se používá jen `backend/requirements-render.txt`.
-- Integrační testy v `backend/tests/` cílí na starší otevřený endpoint a vyžadují
-  běžící server + DB; pro běh webu nejsou potřeba.
+- `backend/requirements.txt` je produkční slim sada (jen co server.py potřebuje).
+  Vývojové/testovací závislosti jsou v `backend/requirements-dev.txt`.
+- Testy: `backend/tests/test_e2e_api.py` běží proti in-memory Mongu (mongomock),
+  nepotřebují běžící server ani DB — viz sekce „Backend testy".
