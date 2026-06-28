@@ -334,6 +334,74 @@ class TestSecurity:
 
 
 # ============================================================
+#  E-mail system — status e-mails, Resend audience, logging
+# ============================================================
+class TestEmailSystem:
+    def test_status_email_templates_cover_expected(self):
+        assert set(server.STATUS_EMAILS) == {"contacted", "scheduled", "done"}
+
+    def test_render_scheduled_email(self):
+        lead = {"name": "Jan", "service": "fasada", "preferred_date": "2026-07-15"}
+        out = server.render_status_email_html(lead, "scheduled")
+        assert "Fasáda" in out  # service label
+        assert "2026-07-15" in out  # date included
+        assert "Termín" in out  # title
+        assert "Dobrý den Jan" in out
+
+    def test_render_done_email(self):
+        out = server.render_status_email_html({"service": "strecha"}, "done")
+        assert "Střecha" in out and "Hotovo" in out
+
+    def test_render_email_escapes_name(self):
+        out = server.render_status_email_html({"name": "<b>x</b>", "service": "ploty"}, "contacted")
+        assert "<b>x</b>" not in out and "&lt;b&gt;" in out
+
+    def test_add_contact_to_audience_calls_resend(self, monkeypatch):
+        calls = []
+        monkeypatch.setattr(server, "RESEND_API_KEY", "k")
+        monkeypatch.setattr(server, "RESEND_AUDIENCE_ID", "aud_1")
+        monkeypatch.setattr(server.resend.Contacts, "create", lambda p: calls.append(p) or {"id": "c1"})
+        import asyncio as _a
+        _a.run(server.add_contact_to_audience("jan@example.cz", "Jan Novák"))
+        assert calls and calls[0]["email"] == "jan@example.cz"
+        assert calls[0]["first_name"] == "Jan" and calls[0]["last_name"] == "Novák"
+        assert calls[0]["audience_id"] == "aud_1"
+
+    def test_add_contact_noop_without_audience(self, monkeypatch):
+        calls = []
+        monkeypatch.setattr(server, "RESEND_API_KEY", "k")
+        monkeypatch.setattr(server, "RESEND_AUDIENCE_ID", "")
+        monkeypatch.setattr(server.resend.Contacts, "create", lambda p: calls.append(p))
+        import asyncio as _a
+        _a.run(server.add_contact_to_audience("jan@example.cz", "Jan"))
+        assert calls == []
+
+    def test_send_status_email_sends_and_logs(self, monkeypatch):
+        sent, logs = [], []
+        monkeypatch.setattr(server, "RESEND_API_KEY", "k")
+        monkeypatch.setattr(server.resend.Emails, "send", lambda p: sent.append(p) or {"id": "e1"})
+
+        async def fake_log(lead_id, kind, ok):
+            logs.append((lead_id, kind, ok))
+
+        monkeypatch.setattr(server, "log_email", fake_log)
+        lead = {"id": "L1", "email": "jan@example.cz", "name": "Jan", "service": "dlazba"}
+        import asyncio as _a
+        _a.run(server.send_status_email(lead, "scheduled"))
+        assert sent and sent[0]["to"] == ["jan@example.cz"]
+        assert "Zámková dlažba" in sent[0]["html"]
+        assert logs and logs[0][1] == "status:scheduled" and logs[0][2] is True
+
+    def test_send_status_email_noop_without_email(self, monkeypatch):
+        sent = []
+        monkeypatch.setattr(server, "RESEND_API_KEY", "k")
+        monkeypatch.setattr(server.resend.Emails, "send", lambda p: sent.append(p))
+        import asyncio as _a
+        _a.run(server.send_status_email({"id": "L", "email": None, "service": "fasada"}, "done"))
+        assert sent == []
+
+
+# ============================================================
 #  Rate limiting (/api/lead = 6/hour per IP)
 # ============================================================
 class TestRateLimit:

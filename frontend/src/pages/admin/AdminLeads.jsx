@@ -31,6 +31,16 @@ const STATUS_STYLE = {
   rejected: "bg-red-100 text-red-700",
 };
 
+// Statuses that trigger an automatic customer e-mail (mirrors backend STATUS_EMAILS).
+const EMAIL_STATUSES = ["contacted", "scheduled", "done"];
+
+const EMAIL_KIND_LABEL = {
+  confirmation: "Potvrzení poptávky",
+  "status:contacted": "E-mail: Ozýváme se",
+  "status:scheduled": "E-mail: Termín domluven",
+  "status:done": "E-mail: Hotovo",
+};
+
 export default function AdminLeads() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -226,6 +236,22 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
             </div>
           )}
 
+          {lead.email_log && lead.email_log.length > 0 && (
+            <div>
+              <p className="text-xs font-display font-semibold text-slateMuted uppercase mb-2">Odeslané e-maily</p>
+              <ul className="space-y-1.5">
+                {lead.email_log.map((e, i) => (
+                  <li key={i} className="flex items-center justify-between gap-2 text-sm rounded-xl bg-mist/60 px-3 py-2">
+                    <span className="text-ink">{EMAIL_KIND_LABEL[e.kind] || e.kind}</span>
+                    <span className="text-xs text-slateMuted whitespace-nowrap">
+                      {e.ok ? "✓" : "✕"} {new Date(e.at).toLocaleString("cs-CZ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="border-t border-line pt-5">
             <p className="text-xs font-display font-semibold text-slateMuted uppercase mb-2">Stav</p>
             <Select value={status} onValueChange={setStatus}>
@@ -234,6 +260,11 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
                 {STATUS_OPTS.filter(o=>o.value!=="all").map((o)=> <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
+            {EMAIL_STATUSES.includes(status) && status !== lead.status && (
+              lead.email
+                ? <p className="mt-2 text-xs text-slateMuted">✉️ Uložením se zákazníkovi odešle e-mail na <b>{lead.email}</b>.</p>
+                : <p className="mt-2 text-xs text-slateMuted">Zákazník nezadal e-mail — automatická notifikace se neodešle.</p>
+            )}
 
             <p className="text-xs font-display font-semibold text-slateMuted uppercase mt-5 mb-2">Interní poznámka</p>
             <textarea

@@ -33,6 +33,8 @@ db = client[os.environ['DB_NAME']]
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 BUSINESS_EMAIL = os.environ.get('BUSINESS_EMAIL', 'info@smyjemeto.cz')
+# Optional Resend Audience (contact list) — new customers are added to it.
+RESEND_AUDIENCE_ID = os.environ.get('RESEND_AUDIENCE_ID', '')
 resend.api_key = RESEND_API_KEY
 
 JWT_SECRET = os.environ['JWT_SECRET']
@@ -157,6 +159,26 @@ STATUS_LABELS = {
     'done': 'Hotovo', 'archived': 'Archivováno', 'rejected': 'Zamítnuto',
 }
 
+# Customer-facing e-mails sent automatically when the owner moves a lead to one
+# of these statuses. {service} and {date} are filled in at render time.
+STATUS_EMAILS = {
+    'contacted': {
+        'subject': 'Ozýváme se k vaší poptávce — smyjemeto.cz',
+        'title': 'Ozýváme se vám',
+        'body': 'přijali jsme vaši poptávku na <b>{service}</b> a začínáme ji řešit. Brzy se vám ozveme s dalšími detaily.',
+    },
+    'scheduled': {
+        'subject': 'Termín je domluvený — smyjemeto.cz',
+        'title': 'Termín je domluvený ✅',
+        'body': 'vaši zakázku <b>{service}</b> máme naplánovanou{date}. Těšíme se, že vám vrátíme čistotu jako z prvního dne.',
+    },
+    'done': {
+        'subject': 'Hotovo, děkujeme! — smyjemeto.cz',
+        'title': 'Hotovo — děkujeme! ✨',
+        'body': 'práce na <b>{service}</b> je dokončena. Moc děkujeme za důvěru. Budeme rádi, když nás doporučíte známým nebo nám napíšete krátkou recenzi.',
+    },
+}
+
 
 class LeadCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -192,6 +214,7 @@ class Lead(BaseModel):
     area_size: Optional[str] = None
     status: str = "new"
     notes: Optional[str] = None
+    email_log: List[dict] = Field(default_factory=list)
     source: str = "web"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -276,20 +299,92 @@ def render_lead_email_html(lead: Lead) -> str:
 </table></td></tr></table></body></html>"""
 
 
+def render_status_email_html(lead: dict, status: str) -> str:
+    """Branded customer e-mail for a status change (confirmed/scheduled/done)."""
+    tpl = STATUS_EMAILS[status]
+    label = SERVICE_LABELS.get(lead.get("service"), lead.get("service") or "vaši zakázku")
+    safe_name = html.escape(lead.get("name") or "")
+    date = ""
+    if status == "scheduled" and lead.get("preferred_date"):
+        date = f" na termín {html.escape(str(lead['preferred_date']))}"
+    body = tpl["body"].format(service=html.escape(str(label)), date=date)
+    return f"""<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:32px">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,.08)">
+<div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px;color:#fff">
+<h2 style="margin:0;font-family:Montserrat,Arial,sans-serif;font-size:22px">{html.escape(tpl['title'])}</h2></div>
+<div style="padding:24px;color:#0A1F33"><p style="margin:0 0 12px">Dobrý den{(' ' + safe_name) if safe_name else ''},</p>
+<p style="margin:0 0 12px">{body}</p>
+<p style="margin:0;color:#5D7488;font-size:13px">Tým smyjemeto.cz</p></div></div></div>"""
+
+
+async def log_email(lead_id: str, kind: str, ok: bool):
+    """Append a sent-mail record to the lead so the owner sees what went out."""
+    if not lead_id:
+        return
+    try:
+        await db.leads.update_one(
+            {"id": lead_id},
+            {"$push": {"email_log": {"kind": kind, "ok": ok, "at": datetime.now(timezone.utc).isoformat()}}},
+        )
+    except Exception as e:
+        logger.error(f"log_email failed: {e}")
+
+
+async def add_contact_to_audience(email: Optional[str], name: Optional[str]):
+    """Add the customer to the Resend Audience (contact list), if configured."""
+    if not RESEND_API_KEY or not RESEND_AUDIENCE_ID or not email:
+        return
+    first, _, last = (name or "").partition(" ")
+    try:
+        await asyncio.to_thread(resend.Contacts.create, {
+            "audience_id": RESEND_AUDIENCE_ID,
+            "email": email,
+            "first_name": first or "",
+            "last_name": last or "",
+            "unsubscribed": False,
+        })
+    except Exception as e:
+        logger.error(f"resend audience add failed: {e}")
+
+
+async def send_status_email(lead: dict, status: str):
+    """Send the customer the e-mail tied to a new status (if it has a template)."""
+    if not RESEND_API_KEY or status not in STATUS_EMAILS:
+        return
+    email = lead.get("email")
+    if not email:
+        return
+    ok = False
+    try:
+        await asyncio.to_thread(resend.Emails.send, {
+            "from": SENDER_EMAIL, "to": [email],
+            "subject": STATUS_EMAILS[status]["subject"],
+            "html": render_status_email_html(lead, status),
+        })
+        ok = True
+    except Exception as e:
+        logger.error(f"resend status email failed: {e}")
+    await log_email(lead.get("id"), f"status:{status}", ok)
+
+
 async def send_lead_emails(lead: Lead):
+    # Always try to register the customer in the Resend Audience (independent of e-mail send).
+    await add_contact_to_audience(lead.email, lead.name)
+
     if not RESEND_API_KEY:
         return
-    html = render_lead_email_html(lead)
+    business_html = render_lead_email_html(lead)
     label = SERVICE_LABELS.get(lead.service, lead.service)
     try:
         await asyncio.to_thread(resend.Emails.send, {
             "from": SENDER_EMAIL, "to": [BUSINESS_EMAIL],
-            "subject": f"Nová poptávka — {label} ({lead.phone})", "html": html,
+            "subject": f"Nová poptávka — {label} ({lead.phone})", "html": business_html,
         })
     except Exception as e:
         logger.error(f"resend business email failed: {e}")
 
     if lead.email:
+        ok = False
         try:
             safe_name = html.escape(lead.name) if lead.name else ""
             safe_phone = html.escape(lead.phone)
@@ -304,8 +399,10 @@ async def send_lead_emails(lead: Lead):
                 "from": SENDER_EMAIL, "to": [lead.email],
                 "subject": "Děkujeme za poptávku — smyjemeto.cz", "html": confirm_html,
             })
+            ok = True
         except Exception as e:
             logger.error(f"resend confirm email failed: {e}")
+        await log_email(lead.id, "confirmation", ok)
 
 
 # ============== Public routes ==============
@@ -446,11 +543,18 @@ async def admin_update_lead(lead_id: str, payload: LeadUpdate, admin=Depends(req
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update:
         raise HTTPException(status_code=400, detail="Žádná změna.")
-    update["updated_at"] = datetime.now(timezone.utc).isoformat()
-    result = await db.leads.update_one({"id": lead_id}, {"$set": update})
-    if result.matched_count == 0:
+    existing = await db.leads.find_one({"id": lead_id}, {"_id": 0})
+    if not existing:
         raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
+    update["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.leads.update_one({"id": lead_id}, {"$set": update})
     doc = await db.leads.find_one({"id": lead_id}, {"_id": 0})
+
+    # On a real status change, e-mail the customer (confirmed / scheduled / done).
+    new_status = update.get("status")
+    if new_status and new_status != existing.get("status") and new_status in STATUS_EMAILS and doc.get("email"):
+        asyncio.create_task(send_status_email(doc, new_status))
+
     return doc
 
 

@@ -187,6 +187,25 @@ denied) a začne sbírat data až po souhlasu v cookie liště.
 
 ---
 
+## Automatické e-maily (Resend)
+
+Vše funguje jen když je nastavený `RESEND_API_KEY` (a ověřená odesílací doména):
+
+| Událost | Komu | Obsah |
+|---|---|---|
+| Zákazník odešle poptávku | zákazník + `BUSINESS_EMAIL` | potvrzení + notifikace majiteli |
+| Stav → **Kontaktováno** | zákazník | „Ozýváme se vám" |
+| Stav → **Naplánováno** | zákazník | „Termín je domluvený" (vč. data) |
+| Stav → **Hotovo** | zákazník | „Hotovo, děkujeme" |
+
+- E-mail i jméno se ukládají k poptávce; odeslané e-maily jsou vidět v detailu
+  poptávky v adminu (sekce „Odeslané e-maily").
+- Pokud nastavíš `RESEND_AUDIENCE_ID`, každý zákazník s e-mailem se přidá do
+  Resend Audience (kontaktního listu). Pozn.: marketingové e-maily na audience
+  vyžadují vlastní souhlas + odhlášení; stavové e-maily výše jsou transakční.
+
+---
+
 ## Poznámky
 
 - **Kontakty (telefon, WhatsApp, IČO)** jsou zatím placeholdery v

@@ -44,3 +44,6 @@ services:
         value: onboarding@resend.dev
       - key: BUSINESS_EMAIL
         sync: false
+      # Optional Resend Audience (contact list) — customers' e-mails are added here.
+      - key: RESEND_AUDIENCE_ID
+        sync: false
