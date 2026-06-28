@@ -130,7 +130,21 @@ yarn start
 
 ---
 
-## 6. Rychlý test-checklist
+## 6. Backend testy
+
+Self-contained e2e sada — pouští reálnou FastAPI aplikaci proti in-memory Mongo
+(mongomock-motor), nepotřebuje běžící server ani databázi:
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest tests/ -v          # 43 testů: zákazník + admin + bezpečnost + rate-limit
+```
+
+---
+
+## 7. Rychlý test-checklist
 
 - [ ] `GET /api/health` na Renderu vrací `healthy`
 - [ ] Homepage na Vercelu se načte, obrázky a fonty OK

@@ -1,0 +1,355 @@
+"""
+End-to-end API tests for the smyjemeto.cz backend.
+
+Self-contained: runs the real FastAPI app against an in-memory Mongo
+(mongomock-motor) via TestClient — no live server or database needed.
+
+    pip install fastapi pydantic bcrypt PyJWT resend slowapi python-dotenv \
+                httpx pytest mongomock-motor
+    pytest backend/tests/test_e2e_api.py -v
+
+Covers the customer side (lead submission as the frontend wizard sends it,
+validation, anti-spam) and the owner/admin side (auth, lead management,
+portfolio), plus security and rate limiting.
+"""
+import os
+import sys
+import time
+from datetime import datetime, timezone, timedelta
+
+import pytest
+
+# ---- Env must be set before importing the app (it reads os.environ at import) ----
+os.environ.setdefault("MONGO_URL", "mongodb://localhost:27017")
+os.environ.setdefault("DB_NAME", "smyje_test")
+os.environ.setdefault("JWT_SECRET", "test-secret-key-please-change")
+os.environ.setdefault("ADMIN_EMAIL", "admin@smyjemeto.cz")
+os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pass")
+os.environ.setdefault("RESEND_API_KEY", "")  # disables outbound e-mail
+os.environ.setdefault("CORS_ORIGINS", "https://smyjemeto.vercel.app")
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # backend/
+
+import jwt  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from mongomock_motor import AsyncMongoMockClient  # noqa: E402
+
+import server  # noqa: E402
+
+ADMIN_EMAIL = os.environ["ADMIN_EMAIL"]
+ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+@pytest.fixture(scope="module")
+def client():
+    # Swap the real Motor client/db for an in-memory mock before lifespan runs.
+    mock = AsyncMongoMockClient()
+    server.client = mock
+    server.db = mock[os.environ["DB_NAME"]]
+    server.limiter.enabled = False  # rate limiting tested separately
+    with TestClient(server.app) as c:
+        yield c
+
+
+@pytest.fixture(scope="module")
+def admin_token(client):
+    r = client.post("/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    assert r.status_code == 200, r.text
+    return r.json()["token"]
+
+
+def auth(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+# A full payload exactly like the frontend wizard sends it.
+def wizard_payload(**over):
+    base = {
+        "name": "Jan Novák",
+        "phone": "+420777123456",
+        "email": "jan@example.cz",
+        "service": "fasada",
+        "city": "Dvůr Králové nad Labem",
+        "address": "Hlavní 123",
+        "area_size": "120 m²",
+        "preferred_date": "2026-07-15",
+        "preferred_time_slot": "morning",
+        "message": "Zarostlá fasáda na severní straně.",
+        "photos": [],
+        "consent": True,
+        "website": "",
+        "started_at": now_ms() - 30000,  # filled 30s ago → human
+    }
+    base.update(over)
+    return base
+
+
+def count_leads(client, token):
+    r = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(token))
+    assert r.status_code == 200
+    return len(r.json())
+
+
+# ============================================================
+#  Health / root
+# ============================================================
+class TestHealth:
+    def test_health(self, client):
+        r = client.get("/api/health")
+        assert r.status_code == 200 and r.json()["status"] == "healthy"
+
+    def test_api_root(self, client):
+        r = client.get("/api/")
+        assert r.status_code == 200
+        assert r.json() == {"service": "smyjemeto.cz", "status": "ok"}
+
+    def test_app_root(self, client):
+        r = client.get("/")
+        assert r.status_code == 200 and r.json()["status"] == "ok"
+
+
+# ============================================================
+#  CUSTOMER SIDE — lead submission (as the website visitor)
+# ============================================================
+class TestCustomerLead:
+    def test_full_wizard_lead_persists(self, client, admin_token):
+        r = client.post("/api/lead", json=wizard_payload())
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["id"] and body["status"] == "ok"
+        lead_id = body["id"]
+
+        # Owner can see it with every field intact.
+        got = client.get(f"/api/admin/leads/{lead_id}", headers=auth(admin_token))
+        assert got.status_code == 200
+        lead = got.json()
+        assert lead["phone"] == "+420777123456"
+        assert lead["service"] == "fasada"
+        assert lead["preferred_time_slot"] == "morning"
+        assert lead["area_size"] == "120 m²"
+        assert lead["status"] == "new"
+        assert lead["consent"] is True
+
+    def test_minimal_lead_only_required(self, client):
+        r = client.post("/api/lead", json={"phone": "+420600000001", "service": "strecha", "consent": True})
+        assert r.status_code == 200, r.text
+
+    def test_missing_phone_422(self, client):
+        r = client.post("/api/lead", json={"service": "fasada", "consent": True})
+        assert r.status_code == 422
+
+    def test_invalid_service_422(self, client):
+        r = client.post("/api/lead", json={"phone": "+420600000002", "service": "nope", "consent": True})
+        assert r.status_code == 422
+
+    def test_no_consent_400(self, client):
+        r = client.post("/api/lead", json={"phone": "+420600000003", "service": "fasada", "consent": False})
+        assert r.status_code == 400
+
+    @pytest.mark.parametrize("service", ["fasada", "dlazba", "strecha", "terasa", "cesta", "ploty", "jine"])
+    def test_all_services_accepted(self, client, service):
+        r = client.post("/api/lead", json={"phone": "+420600000010", "service": service, "consent": True})
+        assert r.status_code == 200, f"{service}: {r.text}"
+
+    def test_honeypot_silently_dropped(self, client, admin_token):
+        before = count_leads(client, admin_token)
+        r = client.post("/api/lead", json=wizard_payload(website="http://spam.example", phone="+420699999999"))
+        assert r.status_code == 200  # looks fine to the bot
+        assert count_leads(client, admin_token) == before  # but not stored
+
+    def test_timing_trap_drops_instant_submit(self, client, admin_token):
+        before = count_leads(client, admin_token)
+        # started_at = now → filled in <2.5s → treated as bot
+        r = client.post("/api/lead", json=wizard_payload(started_at=now_ms(), phone="+420688888888"))
+        assert r.status_code == 200
+        assert count_leads(client, admin_token) == before
+
+    def test_invalid_email_dropped_but_lead_saved(self, client, admin_token):
+        r = client.post("/api/lead", json=wizard_payload(email="not-an-email", phone="+420611111111"))
+        assert r.status_code == 200
+        lead = client.get(f"/api/admin/leads/{r.json()['id']}", headers=auth(admin_token)).json()
+        assert lead["email"] is None  # bad address dropped, lead still kept
+
+    def test_oversized_photo_rejected(self, client, admin_token):
+        big = "x" * 4_600_000  # over the 4.5MB per-photo cap
+        small = "data:image/jpeg;base64,AAAA"
+        r = client.post("/api/lead", json=wizard_payload(photos=[big, small], phone="+420622222222"))
+        assert r.status_code == 200
+        lead = client.get(f"/api/admin/leads/{r.json()['id']}", headers=auth(admin_token)).json()
+        assert lead["photos"] == [small]  # big one stripped, small kept
+
+    def test_public_portfolio_is_list(self, client):
+        r = client.get("/api/portfolio")
+        assert r.status_code == 200 and isinstance(r.json(), list)
+
+
+# ============================================================
+#  OWNER SIDE — auth (as the business owner / admin)
+# ============================================================
+class TestAdminAuth:
+    def test_login_wrong_password_401(self, client):
+        r = client.post("/api/auth/login", json={"email": ADMIN_EMAIL, "password": "wrong"})
+        assert r.status_code == 401
+
+    def test_login_unknown_user_401(self, client):
+        r = client.post("/api/auth/login", json={"email": "ghost@x.cz", "password": "x"})
+        assert r.status_code == 401
+
+    def test_login_ok_returns_token(self, client):
+        r = client.post("/api/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+        assert r.status_code == 200
+        assert r.json()["token"] and r.json()["role"] == "admin"
+
+    def test_me_with_token(self, client, admin_token):
+        r = client.get("/api/auth/me", headers=auth(admin_token))
+        assert r.status_code == 200 and r.json()["email"] == ADMIN_EMAIL
+
+    def test_protected_without_token_401(self, client):
+        assert client.get("/api/admin/leads").status_code == 401
+
+    def test_protected_with_bad_scheme_401(self, client):
+        r = client.get("/api/admin/leads", headers={"Authorization": "Token abc"})
+        assert r.status_code == 401
+
+
+# ============================================================
+#  OWNER SIDE — lead management
+# ============================================================
+class TestAdminLeadManagement:
+    def test_list_and_sorted_desc(self, client, admin_token):
+        a = client.post("/api/lead", json=wizard_payload(phone="+420633000001", message="OLDER")).json()["id"]
+        time.sleep(0.02)
+        b = client.post("/api/lead", json=wizard_payload(phone="+420633000002", message="NEWER")).json()["id"]
+        rows = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(admin_token)).json()
+        pos = {l["id"]: i for i, l in enumerate(rows)}
+        assert pos[b] < pos[a]  # newest first
+        assert all("_id" not in l for l in rows)  # mongo _id stripped
+
+    def test_filter_by_status(self, client, admin_token):
+        rows = client.get("/api/admin/leads", params={"status": "new"}, headers=auth(admin_token)).json()
+        assert all(l["status"] == "new" for l in rows)
+
+    def test_search_by_phone(self, client, admin_token):
+        client.post("/api/lead", json=wizard_payload(phone="+420644UNIQUE7", name="Searchable"))
+        rows = client.get("/api/admin/leads", params={"q": "644UNIQUE7"}, headers=auth(admin_token)).json()
+        assert len(rows) >= 1 and any("644UNIQUE7" in l["phone"] for l in rows)
+
+    def test_stats(self, client, admin_token):
+        r = client.get("/api/admin/leads/stats", headers=auth(admin_token))
+        assert r.status_code == 200
+        data = r.json()
+        assert "total" in data and "by_status" in data and "last_30_days" in data
+        assert data["total"] >= 1
+
+    def test_update_status_and_notes(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420655000001")).json()["id"]
+        r = client.patch(f"/api/admin/leads/{lead_id}",
+                         json={"status": "contacted", "notes": "Zavoláno, domluveno na pátek."},
+                         headers=auth(admin_token))
+        assert r.status_code == 200
+        assert r.json()["status"] == "contacted"
+        assert r.json()["notes"].startswith("Zavoláno")
+
+    def test_update_invalid_status_422(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420655000002")).json()["id"]
+        r = client.patch(f"/api/admin/leads/{lead_id}", json={"status": "bogus"}, headers=auth(admin_token))
+        assert r.status_code == 422
+
+    def test_update_missing_lead_404(self, client, admin_token):
+        r = client.patch("/api/admin/leads/does-not-exist", json={"status": "done"}, headers=auth(admin_token))
+        assert r.status_code == 404
+
+    def test_delete_lead(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420666000001")).json()["id"]
+        assert client.delete(f"/api/admin/leads/{lead_id}", headers=auth(admin_token)).status_code == 200
+        assert client.get(f"/api/admin/leads/{lead_id}", headers=auth(admin_token)).status_code == 404
+
+    def test_delete_missing_404(self, client, admin_token):
+        assert client.delete("/api/admin/leads/nope", headers=auth(admin_token)).status_code == 404
+
+
+# ============================================================
+#  OWNER SIDE — portfolio (before/after gallery)
+# ============================================================
+class TestAdminPortfolio:
+    def test_create_then_visible_publicly_then_delete(self, client, admin_token):
+        payload = {
+            "title": "Fasáda RD",
+            "location": "Dvůr Králové n. L.",
+            "category": "fasada",
+            "before": "data:image/jpeg;base64,QkVGT1JF",
+            "after": "data:image/jpeg;base64,QUZURVI=",
+        }
+        r = client.post("/api/admin/portfolio", json=payload, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        item_id = r.json()["id"]
+
+        pub = client.get("/api/portfolio").json()
+        assert any(it["id"] == item_id for it in pub)
+
+        assert client.delete(f"/api/admin/portfolio/{item_id}", headers=auth(admin_token)).status_code == 200
+        pub2 = client.get("/api/portfolio").json()
+        assert not any(it["id"] == item_id for it in pub2)
+
+    def test_create_requires_auth(self, client):
+        r = client.post("/api/admin/portfolio", json={"title": "x", "location": "y",
+                        "category": "fasada", "before": "a", "after": "b"})
+        assert r.status_code == 401
+
+    def test_create_invalid_category_422(self, client, admin_token):
+        r = client.post("/api/admin/portfolio", json={"title": "x", "location": "y",
+                        "category": "spaceship", "before": "a", "after": "b"}, headers=auth(admin_token))
+        assert r.status_code == 422
+
+
+# ============================================================
+#  Security — token handling, CORS
+# ============================================================
+class TestSecurity:
+    def test_expired_token_401(self, client):
+        token = jwt.encode(
+            {"sub": ADMIN_EMAIL, "role": "admin",
+             "exp": datetime.now(timezone.utc) - timedelta(hours=1)},
+            server.JWT_SECRET, algorithm=server.JWT_ALG)
+        assert client.get("/api/auth/me", headers=auth(token)).status_code == 401
+
+    def test_tampered_token_401(self, client, admin_token):
+        bad = admin_token[:-3] + ("aaa" if not admin_token.endswith("aaa") else "bbb")
+        assert client.get("/api/auth/me", headers=auth(bad)).status_code == 401
+
+    def test_non_admin_role_403(self, client):
+        token = jwt.encode(
+            {"sub": "user@x.cz", "role": "user",
+             "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
+            server.JWT_SECRET, algorithm=server.JWT_ALG)
+        assert client.get("/api/admin/leads", headers=auth(token)).status_code == 403
+
+    def test_cors_allows_configured_origin(self, client):
+        r = client.get("/api/health", headers={"Origin": "https://smyjemeto.vercel.app"})
+        assert r.headers.get("access-control-allow-origin") == "https://smyjemeto.vercel.app"
+
+
+# ============================================================
+#  Rate limiting (/api/lead = 6/hour per IP)
+# ============================================================
+class TestRateLimit:
+    def test_seventh_lead_in_an_hour_is_429(self, client):
+        # best-effort reset of the in-memory window, then enable the limiter
+        try:
+            server.limiter._storage.reset()
+        except Exception:
+            pass
+        server.limiter.enabled = True
+        try:
+            codes = []
+            for i in range(7):
+                r = client.post("/api/lead", json={"phone": f"+4206770000{i}", "service": "fasada", "consent": True})
+                codes.append(r.status_code)
+            assert codes[:6] == [200] * 6, codes
+            assert codes[6] == 429, codes
+        finally:
+            server.limiter.enabled = False
