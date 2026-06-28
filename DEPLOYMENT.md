@@ -144,7 +144,37 @@ pytest tests/ -v          # 43 testů: zákazník + admin + bezpečnost + rate-l
 
 ---
 
-## 7. Rychlý test-checklist
+## 7. Google Analytics 4 + Search Console
+
+Analytika je **vypnutá, dokud nenastavíš `REACT_APP_GA_ID`** — bez ní web jede bez
+jakéhokoli trackingu. Po nastavení se GA načte s **Consent Mode v2** (default
+denied) a začne sbírat data až po souhlasu v cookie liště.
+
+### Google Analytics 4
+1. [analytics.google.com](https://analytics.google.com) → vytvoř účet + property
+   (typ *Web*), zadej doménu `smyjemeto.cz`.
+2. Admin → **Data Streams** → web stream → zkopíruj **Measurement ID** `G-XXXXXXXXXX`.
+3. Na Vercelu přidej env `REACT_APP_GA_ID=G-XXXXXXXXXX` → **Redeploy**.
+4. Ověř v GA4 → *Realtime*, že se návštěva po kliknutí na „Souhlasím" zaznamená.
+
+### Google Search Console
+1. [search.google.com/search-console](https://search.google.com/search-console) →
+   Add property → **URL prefix** `https://smyjemeto.cz`.
+2. Ověření vlastnictví — nejjednodušší cesty:
+   - **Přes Google Analytics** (když máš GA4 z kroku výše a stejný Google účet) —
+     jedno kliknutí, nic dalšího nastavovat netřeba.
+   - **Nebo** metodou *HTML tag*: zkopíruj jen hodnotu `content="..."` a vlož ji
+     na Vercelu do env `REACT_APP_GSC_VERIFICATION=...` → Redeploy.
+3. Po ověření v Search Console → **Sitemaps** → přidej `sitemap.xml`
+   (web už ho má na `https://smyjemeto.cz/sitemap.xml`).
+4. *(volitelné)* URL Inspection → „Request indexing" pro homepage a hlavní stránky.
+
+> Strukturovaná data (LocalBusiness, WebSite, **FAQPage**, city LocalBusiness)
+> jsou už v kódu — otestuj je v [Rich Results Test](https://search.google.com/test/rich-results).
+
+---
+
+## 8. Rychlý test-checklist
 
 - [ ] `GET /api/health` na Renderu vrací `healthy`
 - [ ] Homepage na Vercelu se načte, obrázky a fonty OK
@@ -152,6 +182,8 @@ pytest tests/ -v          # 43 testů: zákazník + admin + bezpečnost + rate-l
 - [ ] `/admin/login` → přihlášení funguje, poptávka je vidět v seznamu
 - [ ] `/robots.txt` a `/sitemap.xml` se otevřou
 - [ ] Sdílení odkazu (WhatsApp/FB) ukáže náhled (Open Graph)
+- [ ] GA4 *Realtime* zaznamená návštěvu po souhlasu s cookies
+- [ ] [Rich Results Test](https://search.google.com/test/rich-results) najde FAQ + LocalBusiness
 
 ---
 

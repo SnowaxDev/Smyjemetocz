@@ -23,25 +23,43 @@ const Lucide = ({ name, ...props }) => {
   return <Icon {...props} />;
 };
 
-const HOME_JSONLD = {
-  "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: "smyjemeto.cz",
-  description:
-    "Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a příjezdových cest. Dvůr Králové nad Labem a okolí.",
-  url: SITE_ORIGIN,
-  telephone: CONTACT.phone,
-  email: CONTACT.email,
-  areaServed: { "@type": "City", name: "Dvůr Králové nad Labem" },
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Dvůr Králové nad Labem",
-    addressRegion: "Královéhradecký kraj",
-    addressCountry: "CZ",
+const JSONLD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: "smyjemeto.cz",
+    description:
+      "Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a příjezdových cest. Dvůr Králové nad Labem a okolí.",
+    url: SITE_ORIGIN,
+    telephone: CONTACT.phone,
+    email: CONTACT.email,
+    areaServed: { "@type": "City", name: "Dvůr Králové nad Labem" },
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Dvůr Králové nad Labem",
+      addressRegion: "Královéhradecký kraj",
+      addressCountry: "CZ",
+    },
+    openingHours: ["Mo-Fr 08:00-18:00", "Sa 09:00-14:00"],
+    priceRange: "$$",
   },
-  openingHours: ["Mo-Fr 08:00-18:00", "Sa 09:00-14:00"],
-  priceRange: "$$",
-};
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "smyjemeto.cz",
+    url: SITE_ORIGIN,
+    inLanguage: "cs",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  },
+];
 
 export default function HomePage() {
   return (
@@ -51,7 +69,7 @@ export default function HomePage() {
         description="Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a cest. Dvůr Králové nad Labem a okolí. Posudek zdarma, transparentní cena."
         path="/"
       />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_JSONLD) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSONLD) }} />
 
       {/* ============== HERO ============== */}
       <section

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { grantAnalyticsConsent, denyAnalyticsConsent } from "../lib/analytics";
 
 const KEY = "smyjemeto_cookie_consent";
 
@@ -12,18 +13,9 @@ export default function CookieBanner() {
 
   const decide = (val) => {
     localStorage.setItem(KEY, val);
-    // Apply the consent decision to analytics (PostHog) immediately.
-    try {
-      const ph = window.posthog;
-      if (ph) {
-        if (val === "accepted") {
-          ph.opt_in_capturing?.();
-          ph.startSessionRecording?.();
-        } else {
-          ph.opt_out_capturing?.();
-        }
-      }
-    } catch (e) { /* analytics is best-effort */ }
+    // Apply the decision to Google Analytics Consent Mode immediately.
+    if (val === "accepted") grantAnalyticsConsent();
+    else denyAnalyticsConsent();
     setOpen(false);
   };
 

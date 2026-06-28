@@ -1,6 +1,6 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import SluzbyPage from "./pages/SluzbyPage";
@@ -11,6 +11,7 @@ import KontaktPage from "./pages/KontaktPage";
 import GdprPage from "./pages/GdprPage";
 import CityPage from "./pages/CityPage";
 import { AuthProvider } from "./lib/auth";
+import { initAnalytics, trackPageview } from "./lib/analytics";
 
 // Admin is code-split — public visitors never download the dashboard bundle.
 const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
@@ -23,10 +24,25 @@ const RouteFallback = () => (
   <div className="min-h-screen flex items-center justify-center text-slateMuted">Načítám…</div>
 );
 
+// Initialises GA4 (once) and reports an SPA page_view on every route change.
+function AnalyticsRouteTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+  useEffect(() => {
+    // Defer one tick so document.title (set by <Seo>) is up to date.
+    const t = setTimeout(() => trackPageview(location.pathname + location.search), 0);
+    return () => clearTimeout(t);
+  }, [location]);
+  return null;
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <AnalyticsRouteTracker />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             {/* Public */}
