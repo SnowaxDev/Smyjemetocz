@@ -1,7 +1,19 @@
 import axios from "axios";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+// Production backend (Render). Used as a fallback so a missing/blank
+// REACT_APP_BACKEND_URL on Vercel can't break the app the way it did before
+// (it built `${undefined}/api` and POSTed to the Vercel origin -> 405).
+const DEFAULT_BACKEND_URL = "https://smyjemetocz.onrender.com";
+
+const ENV_BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").trim();
+// Strip any trailing slash(es) so we never produce a double slash in `${url}/api`.
+const BACKEND_URL = (ENV_BACKEND_URL || DEFAULT_BACKEND_URL).replace(/\/+$/, "");
 export const API_BASE = `${BACKEND_URL}/api`;
+
+if (!ENV_BACKEND_URL && process.env.NODE_ENV !== "test") {
+  // eslint-disable-next-line no-console
+  console.warn(`[smyjemeto] REACT_APP_BACKEND_URL not set — using fallback ${BACKEND_URL}`);
+}
 
 const api = axios.create({ baseURL: API_BASE });
 
