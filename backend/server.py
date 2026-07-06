@@ -248,6 +248,8 @@ class PortfolioItemCreate(BaseModel):
     category: ServiceLiteral
     before: str  # base64 data URI
     after: str   # base64 data URI
+    description: Optional[str] = Field(default=None, max_length=2000)  # postup práce / popis
+    work_date: Optional[str] = None  # datum realizace, ISO date YYYY-MM-DD
 
 
 class PortfolioItem(BaseModel):
@@ -257,7 +259,17 @@ class PortfolioItem(BaseModel):
     category: str
     before: str
     after: str
+    description: Optional[str] = None
+    work_date: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class PortfolioItemUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    location: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    category: Optional[ServiceLiteral] = None
+    description: Optional[str] = Field(default=None, max_length=2000)
+    work_date: Optional[str] = None
 
 
 # ============== Email ==============
@@ -574,6 +586,18 @@ async def admin_create_portfolio(payload: PortfolioItemCreate, admin=Depends(req
     doc["created_at"] = doc["created_at"].isoformat()
     await db.portfolio.insert_one(doc)
     return item
+
+
+@api_router.patch("/admin/portfolio/{item_id}")
+async def admin_update_portfolio(item_id: str, payload: PortfolioItemUpdate, admin=Depends(require_admin)):
+    update = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not update:
+        raise HTTPException(status_code=400, detail="Žádná změna.")
+    result = await db.portfolio.update_one({"id": item_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Záznam nenalezen.")
+    doc = await db.portfolio.find_one({"id": item_id}, {"_id": 0})
+    return doc
 
 
 @api_router.delete("/admin/portfolio/{item_id}")

@@ -300,6 +300,63 @@ class TestAdminPortfolio:
                         "category": "fasada", "before": "a", "after": "b"})
         assert r.status_code == 401
 
+    def test_create_with_description_and_work_date(self, client, admin_token):
+        payload = {
+            "title": "Střecha", "location": "Trutnov", "category": "strecha",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+            "description": "Odstranění mechu, tlaková voda, impregnace.",
+            "work_date": "2026-05-12",
+        }
+        r = client.post("/api/admin/portfolio", json=payload, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["description"] == payload["description"]
+        assert body["work_date"] == "2026-05-12"
+        pub = next(i for i in client.get("/api/portfolio").json() if i["id"] == body["id"])
+        assert pub["description"] == payload["description"] and pub["work_date"] == "2026-05-12"
+
+    def test_create_without_description_or_date_defaults_none(self, client, admin_token):
+        payload = {"title": "Plot", "location": "Náchod", "category": "ploty",
+                   "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg=="}
+        r = client.post("/api/admin/portfolio", json=payload, headers=auth(admin_token))
+        assert r.status_code == 200
+        assert r.json()["description"] is None and r.json()["work_date"] is None
+
+    def test_update_metadata(self, client, admin_token):
+        created = client.post("/api/admin/portfolio", json={
+            "title": "Dlažba", "location": "Jaroměř", "category": "dlazba",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+        }, headers=auth(admin_token)).json()
+        r = client.patch(f"/api/admin/portfolio/{created['id']}", json={
+            "description": "Dosypání spár.", "work_date": "2026-06-01",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        assert r.json()["description"] == "Dosypání spár."
+        assert r.json()["work_date"] == "2026-06-01"
+        # Photos and title untouched.
+        assert r.json()["title"] == "Dlažba"
+        assert r.json()["before"] == "data:image/jpeg;base64,QQ=="
+
+    def test_update_requires_auth(self, client, admin_token):
+        created = client.post("/api/admin/portfolio", json={
+            "title": "X", "location": "Y", "category": "cesta",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+        }, headers=auth(admin_token)).json()
+        r = client.patch(f"/api/admin/portfolio/{created['id']}", json={"description": "hack"})
+        assert r.status_code == 401
+
+    def test_update_missing_item_404(self, client, admin_token):
+        r = client.patch("/api/admin/portfolio/does-not-exist", json={"description": "x"}, headers=auth(admin_token))
+        assert r.status_code == 404
+
+    def test_update_no_fields_400(self, client, admin_token):
+        created = client.post("/api/admin/portfolio", json={
+            "title": "X2", "location": "Y2", "category": "cesta",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+        }, headers=auth(admin_token)).json()
+        r = client.patch(f"/api/admin/portfolio/{created['id']}", json={}, headers=auth(admin_token))
+        assert r.status_code == 400
+
     def test_create_invalid_category_422(self, client, admin_token):
         r = client.post("/api/admin/portfolio", json={"title": "x", "location": "y",
                         "category": "spaceship", "before": "a", "after": "b"}, headers=auth(admin_token))

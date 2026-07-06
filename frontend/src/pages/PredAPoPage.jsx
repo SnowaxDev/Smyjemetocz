@@ -1,33 +1,41 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { ArrowRight, X, Maximize2 } from "lucide-react";
+import { ArrowRight, X, Maximize2, Calendar, ImageOff } from "lucide-react";
 import BeforeAfter from "../components/BeforeAfter";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
 import Button from "../components/Button";
 import Seo from "../components/Seo";
-import { PORTFOLIO, SERVICES } from "../data/content";
+import { SERVICES } from "../data/content";
 import { AnimatePresence, motion } from "framer-motion";
 import api from "../lib/api";
 
 const FILTERS = [{ slug: "all", title: "Vše" }, ...SERVICES.map(s => ({ slug: s.slug, title: s.title }))];
 
+const formatWorkDate = (iso) => {
+  if (!iso) return "";
+  try {
+    return new Date(iso + "T00:00:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" });
+  } catch { return iso; }
+};
+
 export default function PredAPoPage() {
   const [filter, setFilter] = useState("all");
   const [lightbox, setLightbox] = useState(null);
-  const [adminItems, setAdminItems] = useState([]);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get("/portfolio").then((r) => setAdminItems(r.data || [])).catch(() => {});
+    api.get("/portfolio")
+      .then((r) => setItems(r.data || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
-  const allItems = useMemo(() => {
-    // admin items first, then static
-    const adm = adminItems.map((i) => ({ id: i.id, category: i.category, title: i.title, location: i.location, before: i.before, after: i.after }));
-    return [...adm, ...PORTFOLIO];
-  }, [adminItems]);
-
-  const items = useMemo(() => (filter === "all" ? allItems : allItems.filter(p => p.category === filter)), [filter, allItems]);
+  const filtered = useMemo(
+    () => (filter === "all" ? items : items.filter((p) => p.category === filter)),
+    [filter, items]
+  );
 
   return (
     <>
@@ -77,27 +85,47 @@ export default function PredAPoPage() {
 
       {/* Grid */}
       <section data-testid="portfolio-grid" className="bg-white">
-        <div className="container-x py-12 md:py-16 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {items.map((p, i) => (
-            <BlurFade key={p.id} delay={(i % 3) * 0.06}>
-              <button
-                onClick={() => setLightbox(p)}
-                data-testid={`portfolio-item-${p.id}`}
-                className="block w-full text-left rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
-              >
-                <div className="relative aspect-[4/3]">
-                  <BeforeAfter before={p.before} after={p.after} alt={p.title} startAt={55} interactive={false} className="rounded-none" />
-                  <span className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1 text-xs font-display font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                    Porovnat <Maximize2 className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-                <div className="p-5">
-                  <h3 className="font-display font-bold text-ink">{p.title}</h3>
-                  <p className="text-sm text-slateMuted">{p.location}</p>
-                </div>
-              </button>
-            </BlurFade>
-          ))}
+        <div className="container-x py-12 md:py-16">
+          {loading && (
+            <p className="text-center text-slateMuted">Načítám…</p>
+          )}
+          {!loading && filtered.length === 0 && (
+            <div className="rounded-[32px] bg-mist/40 border border-line border-dashed p-12 text-center max-w-lg mx-auto">
+              <ImageOff className="w-10 h-10 text-slateMuted mx-auto" />
+              <p className="mt-3 text-slateMuted">
+                {items.length === 0
+                  ? 'Zatím tu nemáme žádné zveřejněné zakázky. Brzy přidáme první „před a po".'
+                  : "V této kategorii zatím nic nemáme — zkuste jiný filtr."}
+              </p>
+            </div>
+          )}
+          {!loading && filtered.length > 0 && (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filtered.map((p, i) => (
+                <BlurFade key={p.id} delay={(i % 3) * 0.06}>
+                  <button
+                    onClick={() => setLightbox(p)}
+                    data-testid={`portfolio-item-${p.id}`}
+                    className="block w-full text-left rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
+                  >
+                    <div className="relative aspect-[4/3]">
+                      <BeforeAfter before={p.before} after={p.after} alt={p.title} startAt={55} interactive={false} className="rounded-none" />
+                      <span className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1 text-xs font-display font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                        Porovnat <Maximize2 className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                    <div className="p-5">
+                      <h3 className="font-display font-bold text-ink">{p.title}</h3>
+                      <p className="text-sm text-slateMuted">
+                        {p.location}
+                        {p.work_date && <span className="inline-flex items-center gap-1 ml-2"><Calendar className="w-3.5 h-3.5" />{formatWorkDate(p.work_date)}</span>}
+                      </p>
+                    </div>
+                  </button>
+                </BlurFade>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -128,7 +156,17 @@ export default function PredAPoPage() {
               </div>
               <div className="mt-4 text-white">
                 <h3 className="font-display text-2xl font-bold">{lightbox.title}</h3>
-                <p className="text-mist/70">{lightbox.location}</p>
+                <p className="text-mist/70">
+                  {lightbox.location}
+                  {lightbox.work_date && (
+                    <span className="inline-flex items-center gap-1 ml-2">
+                      <Calendar className="w-3.5 h-3.5" />{formatWorkDate(lightbox.work_date)}
+                    </span>
+                  )}
+                </p>
+                {lightbox.description && (
+                  <p className="mt-2 text-mist/90 max-w-2xl whitespace-pre-wrap">{lightbox.description}</p>
+                )}
               </div>
             </motion.div>
           </motion.div>

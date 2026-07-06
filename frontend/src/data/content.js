@@ -91,57 +91,6 @@ export const FAQ = [
   },
 ];
 
-export const PORTFOLIO = [
-  {
-    id: 1,
-    category: "fasada",
-    title: "Fasáda rodinného domu",
-    location: "Dvůr Králové n. L.",
-    before: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=900&q=70&auto=format",
-    after: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=70&auto=format",
-  },
-  {
-    id: 2,
-    category: "dlazba",
-    title: "Zámková dlažba — vjezd",
-    location: "Trutnov",
-    before: "https://images.unsplash.com/photo-1583255456564-6db78a4c5c01?w=900&q=70&auto=format",
-    after: "https://images.unsplash.com/photo-1597047084897-51e81819a499?w=900&q=70&auto=format",
-  },
-  {
-    id: 3,
-    category: "strecha",
-    title: "Střecha s mechem",
-    location: "Jaroměř",
-    before: "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?w=900&q=70&auto=format",
-    after: "https://images.unsplash.com/photo-1635424709842-c0fc88d4c6a3?w=900&q=70&auto=format",
-  },
-  {
-    id: 4,
-    category: "terasa",
-    title: "Terasa z exotického dřeva",
-    location: "Hradec Králové",
-    before: "https://images.unsplash.com/photo-1505691938895-1758d7feb511?w=900&q=70&auto=format",
-    after: "https://images.unsplash.com/photo-1582721478779-0ae163c05a60?w=900&q=70&auto=format",
-  },
-  {
-    id: 5,
-    category: "cesta",
-    title: "Příjezdová cesta",
-    location: "Náchod",
-    before: "https://images.unsplash.com/photo-1601564921647-b446839a013f?w=900&q=70&auto=format",
-    after: "https://images.unsplash.com/photo-1572883454114-1cf0031ede2a?w=900&q=70&auto=format",
-  },
-  {
-    id: 6,
-    category: "ploty",
-    title: "Plot a brána",
-    location: "Dvůr Králové n. L.",
-    before: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=70&auto=format",
-    after: "https://images.unsplash.com/photo-1599809275671-b5942cabc7a2?w=900&q=70&auto=format",
-  },
-];
-
 export const TEAM = [
   { name: "Tomáš", role: "Zakladatel & technik", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80&auto=format&fit=crop" },
   { name: "Petr", role: "Vedoucí čety", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80&auto=format&fit=crop" },

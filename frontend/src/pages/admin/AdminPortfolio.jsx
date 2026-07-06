@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
-import { Trash2, Upload, Plus, X, Image as ImageIcon } from "lucide-react";
+import { Trash2, Upload, Plus, X, Image as ImageIcon, Pencil, Save } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../../components/ui/select";
@@ -43,10 +43,18 @@ const compressImage = (file, maxWidth = 1400, quality = 0.78) => new Promise(asy
   } catch { resolve(null); }
 });
 
+const formatWorkDate = (iso) => {
+  if (!iso) return "";
+  try {
+    return new Date(iso + "T00:00:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" });
+  } catch { return iso; }
+};
+
 export default function AdminPortfolio() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
     document.title = "Galerie — smyjemeto.cz admin";
@@ -68,13 +76,19 @@ export default function AdminPortfolio() {
     } catch { toast.error("Nepodařilo se smazat."); }
   };
 
+  const handleUpdated = (updated) => {
+    setItems((arr) => arr.map((i) => (i.id === updated.id ? updated : i)));
+    setEditingId(null);
+    toast.success("Uloženo.");
+  };
+
   return (
     <div data-testid="admin-portfolio" className="max-w-6xl mx-auto">
       <Toaster position="top-right" richColors />
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl md:text-4xl font-black text-ink">Galerie Před / Po</h1>
-          <p className="text-slateMuted mt-1">Vlastní fotky, které se zobrazí na /pred-a-po.</p>
+          <p className="text-slateMuted mt-1">Vlastní fotky a zakázky, které se zobrazí na /pred-a-po.</p>
         </div>
         <button
           data-testid="portfolio-add"
@@ -109,17 +123,39 @@ export default function AdminPortfolio() {
               <div className="aspect-[4/3] relative">
                 <BeforeAfter before={it.before} after={it.after} alt={it.title} startAt={55} className="rounded-none"/>
               </div>
-              <div className="p-4 flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-display font-bold text-ink">{it.title}</h3>
-                  <p className="text-xs text-slateMuted">{it.location} · {CATEGORIES.find(c=>c.value===it.category)?.label}</p>
-                </div>
-                <button
-                  data-testid={`portfolio-delete-${it.id}`}
-                  onClick={() => del(it.id)}
-                  className="w-9 h-9 rounded-full bg-mist text-red-600 flex items-center justify-center hover:bg-red-50 transition-colors"
-                  aria-label="Smazat"
-                ><Trash2 className="w-4 h-4"/></button>
+              <div className="p-4">
+                {editingId === it.id ? (
+                  <EditForm item={it} onSaved={handleUpdated} onCancel={() => setEditingId(null)} />
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="font-display font-bold text-ink truncate">{it.title}</h3>
+                        <p className="text-xs text-slateMuted">
+                          {it.location} · {CATEGORIES.find(c=>c.value===it.category)?.label}
+                          {it.work_date && <> · {formatWorkDate(it.work_date)}</>}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          data-testid={`portfolio-edit-${it.id}`}
+                          onClick={() => setEditingId(it.id)}
+                          className="w-9 h-9 rounded-full bg-mist text-ink flex items-center justify-center hover:bg-line transition-colors"
+                          aria-label="Upravit"
+                        ><Pencil className="w-4 h-4"/></button>
+                        <button
+                          data-testid={`portfolio-delete-${it.id}`}
+                          onClick={() => del(it.id)}
+                          className="w-9 h-9 rounded-full bg-mist text-red-600 flex items-center justify-center hover:bg-red-50 transition-colors"
+                          aria-label="Smazat"
+                        ><Trash2 className="w-4 h-4"/></button>
+                      </div>
+                    </div>
+                    {it.description && (
+                      <p className="mt-2 text-sm text-slateMuted whitespace-pre-wrap">{it.description}</p>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           ))}
@@ -133,6 +169,8 @@ function UploadForm({ onCreated }) {
   const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
   const [category, setCategory] = useState("fasada");
+  const [description, setDescription] = useState("");
+  const [workDate, setWorkDate] = useState("");
   const [before, setBefore] = useState(null);
   const [after, setAfter] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -151,7 +189,11 @@ function UploadForm({ onCreated }) {
     if (!title || !location) { toast.error("Vyplňte název a lokalitu."); return; }
     setSubmitting(true);
     try {
-      const r = await api.post("/admin/portfolio", { title, location, category, before, after });
+      const r = await api.post("/admin/portfolio", {
+        title, location, category, before, after,
+        description: description || null,
+        work_date: workDate || null,
+      });
       onCreated(r.data);
     } catch (e) {
       toast.error("Nepodařilo se uložit.");
@@ -182,6 +224,19 @@ function UploadForm({ onCreated }) {
         </label>
       </div>
 
+      <div className="mt-4 grid md:grid-cols-2 gap-4">
+        <label className="block">
+          <span className="block text-sm font-display font-semibold text-ink mb-2">Datum realizace (volitelné)</span>
+          <input data-testid="upload-work-date" type="date" value={workDate} onChange={(e)=>setWorkDate(e.target.value)}
+            className="w-full rounded-2xl border border-line bg-white px-4 py-2.5 outline-none focus:border-blue"/>
+        </label>
+        <label className="block">
+          <span className="block text-sm font-display font-semibold text-ink mb-2">Postup práce / popis (volitelné)</span>
+          <input data-testid="upload-description" value={description} onChange={(e)=>setDescription(e.target.value)}
+            className="w-full rounded-2xl border border-line bg-white px-4 py-2.5 outline-none focus:border-blue" placeholder="Odstranění mechu, impregnace, ..."/>
+        </label>
+      </div>
+
       <div className="mt-5 grid md:grid-cols-2 gap-5">
         <Dropzone label="Foto PŘED" value={before} onChange={setBefore} onPick={pick("before")} testid="upload-before"/>
         <Dropzone label="Foto PO" value={after} onChange={setAfter} onPick={pick("after")} testid="upload-after"/>
@@ -194,6 +249,56 @@ function UploadForm({ onCreated }) {
         </button>
       </div>
     </form>
+  );
+}
+
+function EditForm({ item, onSaved, onCancel }) {
+  const [title, setTitle] = useState(item.title);
+  const [location, setLocation] = useState(item.location);
+  const [category, setCategory] = useState(item.category);
+  const [description, setDescription] = useState(item.description || "");
+  const [workDate, setWorkDate] = useState(item.work_date || "");
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (!title.trim() || !location.trim()) { toast.error("Vyplňte název a lokalitu."); return; }
+    setSaving(true);
+    try {
+      const r = await api.patch(`/admin/portfolio/${item.id}`, {
+        title: title.trim(), location: location.trim(), category,
+        description: description.trim() || "", work_date: workDate || "",
+      });
+      onSaved(r.data);
+    } catch { toast.error("Nepodařilo se uložit."); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="space-y-3" data-testid={`portfolio-edit-form-${item.id}`}>
+      <input data-testid="edit-title" value={title} onChange={(e)=>setTitle(e.target.value)}
+        className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-blue" placeholder="Název"/>
+      <input data-testid="edit-location" value={location} onChange={(e)=>setLocation(e.target.value)}
+        className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-blue" placeholder="Lokalita"/>
+      <Select value={category} onValueChange={setCategory}>
+        <SelectTrigger data-testid="edit-category" className="w-full rounded-xl bg-white border-line h-9 text-sm"><SelectValue/></SelectTrigger>
+        <SelectContent>
+          {CATEGORIES.map((c)=> <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <input data-testid="edit-work-date" type="date" value={workDate} onChange={(e)=>setWorkDate(e.target.value)}
+        className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-blue"/>
+      <textarea data-testid="edit-description" rows={3} value={description} onChange={(e)=>setDescription(e.target.value)}
+        className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-blue resize-none" placeholder="Postup práce / popis"/>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="inline-flex items-center gap-1 rounded-pill bg-mist text-ink px-4 py-2 text-sm font-display font-semibold hover:bg-line transition-colors">
+          Zrušit
+        </button>
+        <button type="button" data-testid="edit-save" onClick={save} disabled={saving}
+          className="inline-flex items-center gap-1 rounded-pill bg-blue text-white px-4 py-2 text-sm font-display font-semibold shadow-water hover:bg-ink disabled:opacity-60 transition-colors">
+          <Save className="w-3.5 h-3.5"/> {saving ? "Ukládám…" : "Uložit"}
+        </button>
+      </div>
+    </div>
   );
 }
 
