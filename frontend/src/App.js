@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import SluzbyPage from "./pages/SluzbyPage";
@@ -66,6 +67,7 @@ function App() {
             </Route>
           </Routes>
         </Suspense>
+        <Analytics />
       </BrowserRouter>
     </AuthProvider>
   );
