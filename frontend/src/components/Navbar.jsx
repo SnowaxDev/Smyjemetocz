@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X, Phone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CONTACT } from "../data/content";
+import Logo from "./Logo";
 
 const NAV = [
   { to: "/", label: "Domů" },
@@ -36,13 +37,7 @@ export default function Navbar() {
       }`}
     >
       <div className="container-x flex items-center justify-between h-[72px]">
-        <Link to="/" data-testid="nav-logo" className="flex items-center gap-2 font-display font-extrabold text-ink text-xl">
-          <span className="relative inline-flex w-9 h-9 items-center justify-center rounded-full bg-blue shadow-water">
-            <span className="absolute inset-0 rounded-full bg-aqua opacity-30 animate-ping" />
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2c3.5 5 6 8.5 6 12a6 6 0 11-12 0c0-3.5 2.5-7 6-12z"/></svg>
-          </span>
-          <span>smyje<span className="text-blue">meto</span>.cz</span>
-        </Link>
+        <Logo data-testid="nav-logo" />
 
         <nav className="hidden md:flex items-center gap-1">
           {NAV.map((it) => (

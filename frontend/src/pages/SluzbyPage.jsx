@@ -7,6 +7,7 @@ import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
 import Button from "../components/Button";
+import Img from "../components/Img";
 import Seo from "../components/Seo";
 
 const Lucide = ({ name, ...props }) => {
@@ -67,7 +68,7 @@ export default function SluzbyPage() {
               <div id={s.slug} className="scroll-mt-28 rounded-[40px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all">
                 <div className="grid md:grid-cols-2">
                   <div className="aspect-[4/3] md:aspect-auto overflow-hidden">
-                    <img src={s.image} alt={s.title} loading="lazy" className="w-full h-full object-cover" />
+                    <Img src={s.image} alt={s.title} className="w-full h-full object-cover" />
                   </div>
                   <div className="p-7">
                     <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-blue/10 text-blue">

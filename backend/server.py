@@ -37,6 +37,11 @@ BUSINESS_EMAIL = os.environ.get('BUSINESS_EMAIL', 'info@smyjemeto.cz')
 RESEND_AUDIENCE_ID = os.environ.get('RESEND_AUDIENCE_ID', '')
 resend.api_key = RESEND_API_KEY
 
+# Brand / contact details used in customer e-mails.
+BRAND_NAME = "smyjemeto.cz"
+BRAND_REGION = os.environ.get('BRAND_REGION', 'Dvůr Králové nad Labem a okolí')
+BUSINESS_PHONE = os.environ.get('BUSINESS_PHONE', '')
+
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALG = "HS256"
 JWT_EXP_DAYS = 7
@@ -311,6 +316,37 @@ def render_lead_email_html(lead: Lead) -> str:
 </table></td></tr></table></body></html>"""
 
 
+def _brand_header(title: str, subtitle: str = "") -> str:
+    sub = f'<p style="margin:6px 0 0;color:rgba(255,255,255,0.92);font-size:14px">{html.escape(subtitle)}</p>' if subtitle else ""
+    return (
+        '<div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:26px 28px;color:#fff">'
+        '<div style="font-family:Montserrat,Arial,sans-serif;font-weight:800;font-size:15px;letter-spacing:.3px">'
+        'smyjemeto<span style="color:#0A1F33">.cz</span>'
+        '<span style="font-weight:600;opacity:.85"> · vysokotlaké čištění</span></div>'
+        f'<h2 style="margin:12px 0 0;font-family:Montserrat,Arial,sans-serif;font-size:22px">{html.escape(title)}</h2>{sub}</div>'
+    )
+
+
+def _brand_footer() -> str:
+    contact = []
+    if BUSINESS_PHONE:
+        contact.append(f"Tel: {html.escape(BUSINESS_PHONE)}")
+    contact.append(html.escape(BUSINESS_EMAIL))
+    return (
+        '<div style="background:#0A1F33;padding:18px 28px;color:#E8EEF2;font-size:12px;line-height:1.7">'
+        '<b style="color:#fff">smyjemeto.cz</b> — vysokotlaké čištění<br>'
+        f'{html.escape(BRAND_REGION)}<br>{" · ".join(contact)}</div>'
+    )
+
+
+def _email_shell(inner: str) -> str:
+    return (
+        '<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:28px">'
+        '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;'
+        f'box-shadow:0 6px 24px rgba(10,31,51,.08)">{inner}</div></div>'
+    )
+
+
 def render_status_email_html(lead: dict, status: str) -> str:
     """Branded customer e-mail for a status change (confirmed/scheduled/done)."""
     tpl = STATUS_EMAILS[status]
@@ -320,13 +356,46 @@ def render_status_email_html(lead: dict, status: str) -> str:
     if status == "scheduled" and lead.get("preferred_date"):
         date = f" na termín {html.escape(str(lead['preferred_date']))}"
     body = tpl["body"].format(service=html.escape(str(label)), date=date)
-    return f"""<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:32px">
-<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,.08)">
-<div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px;color:#fff">
-<h2 style="margin:0;font-family:Montserrat,Arial,sans-serif;font-size:22px">{html.escape(tpl['title'])}</h2></div>
-<div style="padding:24px;color:#0A1F33"><p style="margin:0 0 12px">Dobrý den{(' ' + safe_name) if safe_name else ''},</p>
-<p style="margin:0 0 12px">{body}</p>
-<p style="margin:0;color:#5D7488;font-size:13px">Tým smyjemeto.cz</p></div></div></div>"""
+    inner = (
+        _brand_header(tpl["title"])
+        + '<div style="padding:24px 28px;color:#0A1F33">'
+        + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
+        + f'<p style="margin:0 0 4px">{body}</p></div>'
+        + _brand_footer()
+    )
+    return _email_shell(inner)
+
+
+def render_confirmation_html(lead: Lead) -> str:
+    """Branded 'thanks, we'll be in touch' e-mail sent to the customer with a summary."""
+    label = SERVICE_LABELS.get(lead.service, lead.service)
+    slot_map = {"morning": "Dopoledne", "afternoon": "Odpoledne", "evening": "Podvečer", "flexible": "Flexibilně"}
+    safe_name = html.escape(lead.name) if lead.name else ""
+    rows = [
+        ("Služba", label),
+        ("Místo", ", ".join([x for x in [lead.city, lead.address] if x]) or "—"),
+    ]
+    term = " · ".join([x for x in [lead.preferred_date, slot_map.get(lead.preferred_time_slot or "", "")] if x])
+    if term:
+        rows.append(("Termín (orientačně)", term))
+    rows_html = "".join(
+        f'<tr><td style="padding:5px 0;color:#5D7488;font-size:13px;width:150px">{html.escape(k)}</td>'
+        f'<td style="padding:5px 0;color:#0A1F33;font-size:14px;font-weight:600">{html.escape(str(v))}</td></tr>'
+        for k, v in rows
+    )
+    inner = (
+        _brand_header("Děkujeme, ozveme se vám!", "Vaši nezávaznou poptávku jsme přijali.")
+        + '<div style="padding:24px 28px;color:#0A1F33">'
+        + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
+        + '<p style="margin:0 0 14px">přijali jsme vaši poptávku. Do 24 hodin se vám ozveme s cenou a termínem bezplatného posudku.</p>'
+        + '<table style="width:100%;border-collapse:collapse;background:#F3F7FA;border-radius:14px">'
+        + '<tr><td style="padding:14px 16px 2px"><b style="font-family:Montserrat,Arial,sans-serif;font-size:12px;color:#0099DB;letter-spacing:.4px">VAŠE POPTÁVKA</b></td></tr>'
+        + f'<tr><td style="padding:0 16px 14px"><table style="width:100%">{rows_html}</table></td></tr></table>'
+        + '<p style="margin:16px 0 0;color:#5D7488;font-size:13px">Potřebujete něco upřesnit? Odpovězte na tento e-mail nebo nám napište na WhatsApp.</p>'
+        + '</div>'
+        + _brand_footer()
+    )
+    return _email_shell(inner)
 
 
 async def log_email(lead_id: str, kind: str, ok: bool):
@@ -398,18 +467,10 @@ async def send_lead_emails(lead: Lead):
     if lead.email:
         ok = False
         try:
-            safe_name = html.escape(lead.name) if lead.name else ""
-            safe_phone = html.escape(lead.phone)
-            confirm_html = f"""<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:32px">
-<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(10,31,51,.08)">
-<div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:28px;color:#fff">
-<h2 style="margin:0;font-family:Montserrat,Arial,sans-serif;font-size:22px">Děkujeme, ozveme se vám!</h2></div>
-<div style="padding:24px;color:#0A1F33"><p style="margin:0 0 12px">Dobrý den{(' ' + safe_name) if safe_name else ''},</p>
-<p style="margin:0 0 12px">přijali jsme vaši poptávku na <b>{label}</b>. Brzy se vám ozveme na číslo <b>{safe_phone}</b> a domluvíme bezplatný posudek.</p>
-<p style="margin:0;color:#5D7488;font-size:13px">Tým smyjemeto.cz</p></div></div></div>"""
             await asyncio.to_thread(resend.Emails.send, {
                 "from": SENDER_EMAIL, "to": [lead.email],
-                "subject": "Děkujeme za poptávku — smyjemeto.cz", "html": confirm_html,
+                "subject": "Děkujeme za poptávku — smyjemeto.cz",
+                "html": render_confirmation_html(lead),
             })
             ok = True
         except Exception as e:
@@ -448,6 +509,14 @@ async def create_lead(request: Request, payload: LeadCreate):
 
     if not payload.consent:
         raise HTTPException(status_code=400, detail="Bez souhlasu se zpracováním nelze odeslat.")
+
+    # required customer fields (name, city, address) — friendly Czech messages
+    if not (payload.name or "").strip():
+        raise HTTPException(status_code=400, detail="Zadejte prosím jméno.")
+    if not (payload.city or "").strip():
+        raise HTTPException(status_code=400, detail="Zadejte prosím město.")
+    if not (payload.address or "").strip():
+        raise HTTPException(status_code=400, detail="Zadejte prosím adresu.")
 
     # cap photos — per-photo and total, so the lead document stays under Mongo's 16MB BSON limit
     photos = []

@@ -35,7 +35,7 @@ export const SERVICES = [
     title: "Střechy",
     short: "Bezpečné čištění střešní krytiny od mechů, lišejníků a usazenin.",
     desc: "Šetrné odstranění organického porostu. Volitelně impregnace pro dlouhodobou ochranu.",
-    image: "https://images.unsplash.com/photo-1635424709842-c0fc88d4c6a3?w=1200&q=80&auto=format&fit=crop",
+    image: "https://images.unsplash.com/photo-1632759145351-1d592919f522?w=1200&q=80&auto=format&fit=crop",
     icon: "Cloud",
   },
   {
@@ -43,7 +43,7 @@ export const SERVICES = [
     title: "Terasy a dřevo",
     short: "Vrátíme dřevu i WPC terase přirozený vzhled — šetrně, bez poškození.",
     desc: "Citlivé čištění dřevěných teras, pergol a obkladů. Doporučíme i následnou olejovou ochranu.",
-    image: "https://images.unsplash.com/photo-1582721478779-0ae163c05a60?w=1200&q=80&auto=format&fit=crop",
+    image: "https://images.unsplash.com/photo-1416331108676-a22ccb276e35?w=1200&q=80&auto=format&fit=crop",
     icon: "Trees",
   },
   {
@@ -51,7 +51,7 @@ export const SERVICES = [
     title: "Příjezdové cesty",
     short: "Beton, dlažba, asfalt — odstraníme mastnotu, mech i pneumatikové stopy.",
     desc: "Vysokotlaké čištění příjezdových cest, dvorů a vjezdů. Bez chemikálií, jen voda a zkušenost.",
-    image: "https://images.unsplash.com/photo-1572883454114-1cf0031ede2a?w=1200&q=80&auto=format&fit=crop",
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&q=80&auto=format&fit=crop",
     icon: "Car",
   },
   {

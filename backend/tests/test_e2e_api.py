@@ -134,8 +134,12 @@ class TestCustomerLead:
         assert lead["status"] == "new"
         assert lead["consent"] is True
 
-    def test_minimal_lead_only_required(self, client):
-        r = client.post("/api/lead", json={"phone": "+420600000001", "service": "strecha", "consent": True})
+    def test_minimal_lead_required_set(self, client):
+        # name, phone, service, city, address, consent are all required
+        r = client.post("/api/lead", json={
+            "name": "Jan", "phone": "+420600000001", "service": "strecha",
+            "city": "Trutnov", "address": "Hlavní 1", "consent": True,
+        })
         assert r.status_code == 200, r.text
 
     def test_missing_phone_422(self, client):
@@ -150,9 +154,25 @@ class TestCustomerLead:
         r = client.post("/api/lead", json={"phone": "+420600000003", "service": "fasada", "consent": False})
         assert r.status_code == 400
 
+    def test_missing_name_400(self, client):
+        r = client.post("/api/lead", json={"phone": "+420600000021", "service": "fasada",
+                        "city": "Praha", "address": "Hlavní 1", "consent": True})
+        assert r.status_code == 400
+
+    def test_missing_city_400(self, client):
+        r = client.post("/api/lead", json={"name": "X", "phone": "+420600000022", "service": "fasada",
+                        "address": "Hlavní 1", "consent": True})
+        assert r.status_code == 400
+
+    def test_missing_address_400(self, client):
+        r = client.post("/api/lead", json={"name": "X", "phone": "+420600000023", "service": "fasada",
+                        "city": "Praha", "consent": True})
+        assert r.status_code == 400
+
     @pytest.mark.parametrize("service", ["fasada", "dlazba", "strecha", "terasa", "cesta", "ploty", "jine"])
     def test_all_services_accepted(self, client, service):
-        r = client.post("/api/lead", json={"phone": "+420600000010", "service": service, "consent": True})
+        r = client.post("/api/lead", json={"name": "Enum", "phone": "+420600000010", "service": service,
+                        "city": "Praha", "address": "Hlavní 1", "consent": True})
         assert r.status_code == 200, f"{service}: {r.text}"
 
     def test_honeypot_silently_dropped(self, client, admin_token):
@@ -408,6 +428,15 @@ class TestEmailSystem:
     def test_render_done_email(self):
         out = server.render_status_email_html({"service": "strecha"}, "done")
         assert "Střecha" in out and "Hotovo" in out
+        assert "smyjemeto.cz" in out  # branded header/footer
+
+    def test_render_confirmation_email(self):
+        lead = server.Lead(name="Jan Novák", phone="+420777123456", service="fasada",
+                           city="Trutnov", address="Hlavní 1", consent=True)
+        out = server.render_confirmation_html(lead)
+        assert "Jan Novák" in out and "Fasáda" in out
+        assert "Trutnov" in out and "Hlavní 1" in out  # summary box
+        assert "smyjemeto.cz" in out  # branding
 
     def test_render_email_escapes_name(self):
         out = server.render_status_email_html({"name": "<b>x</b>", "service": "ploty"}, "contacted")
@@ -472,7 +501,10 @@ class TestRateLimit:
         try:
             codes = []
             for i in range(7):
-                r = client.post("/api/lead", json={"phone": f"+4206770000{i}", "service": "fasada", "consent": True})
+                r = client.post("/api/lead", json={
+                    "name": "RL", "phone": f"+4206770000{i}", "service": "fasada",
+                    "city": "Praha", "address": "Hlavní 1", "consent": True,
+                })
                 codes.append(r.status_code)
             assert codes[:6] == [200] * 6, codes
             assert codes[6] == 429, codes

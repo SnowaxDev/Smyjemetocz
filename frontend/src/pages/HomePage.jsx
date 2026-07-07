@@ -8,6 +8,7 @@ import BeforeAfter from "../components/BeforeAfter";
 import BlurFade from "../components/BlurFade";
 import NumberTicker from "../components/NumberTicker";
 import Button from "../components/Button";
+import Img from "../components/Img";
 import Seo, { SITE_ORIGIN } from "../components/Seo";
 import { SERVICES, FAQ, VALUES, HOW, CONTACT, waLink } from "../data/content";
 import * as Icons from "lucide-react";
@@ -243,7 +244,7 @@ export default function HomePage() {
                   className="group block rounded-[32px] bg-white border border-line overflow-hidden hover:shadow-water transition-all hover:-translate-y-1"
                 >
                   <div className="aspect-[16/10] overflow-hidden">
-                    <img src={s.image} alt={s.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <Img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   </div>
                   <div className="p-6">
                     <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue/10 text-blue mb-3">

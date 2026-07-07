@@ -1,7 +1,8 @@
 import React from "react";
-import { NavLink, Outlet, Navigate, Link, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { LayoutDashboard, Inbox, Images, LogOut, ExternalLink } from "lucide-react";
+import Logo from "../../components/Logo";
 
 const NAV = [
   { to: "/admin", label: "Přehled", icon: LayoutDashboard, end: true },
@@ -26,13 +27,8 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen bg-mist flex">
       <aside className="hidden md:flex flex-col w-64 bg-ink text-mist p-5 sticky top-0 h-screen">
-        <Link to="/admin" className="flex items-center gap-2 font-display font-extrabold text-white text-lg">
-          <span className="inline-flex w-9 h-9 rounded-full bg-blue items-center justify-center">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2c3.5 5 6 8.5 6 12a6 6 0 11-12 0c0-3.5 2.5-7 6-12z"/></svg>
-          </span>
-          smyje<span className="text-blue">meto</span>
-        </Link>
-        <p className="mt-1 text-xs text-mist/60 ml-11">Admin dashboard</p>
+        <Logo to="/admin" variant="light" size="sm" />
+        <p className="mt-1 text-xs text-mist/60 ml-10">Admin dashboard</p>
 
         <nav className="mt-8 flex flex-col gap-1">
           {NAV.map((it) => (
@@ -62,7 +58,7 @@ export default function AdminLayout() {
 
       {/* Mobile top bar */}
       <header className="md:hidden fixed top-0 left-0 right-0 z-30 bg-ink text-mist px-4 py-3 flex items-center justify-between">
-        <Link to="/admin" className="font-display font-bold text-white">smyje<span className="text-blue">meto</span> admin</Link>
+        <Logo to="/admin" variant="light" size="sm" />
         <button onClick={doLogout} className="text-xs text-mist/80 inline-flex items-center gap-1"><LogOut className="w-3.5 h-3.5"/>Odhlásit</button>
       </header>
 

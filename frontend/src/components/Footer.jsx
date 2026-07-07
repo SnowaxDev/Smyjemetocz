@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CONTACT, waLink } from "../data/content";
 import { CITIES } from "../data/cities";
 import { Phone, Mail, MapPin, Clock, MessageCircle } from "lucide-react";
+import Logo from "./Logo";
 
 export default function Footer() {
   return (
@@ -15,12 +16,7 @@ export default function Footer() {
       <div className="container-x pt-6 pb-12">
         <div className="grid md:grid-cols-4 gap-10">
           <div>
-            <Link to="/" className="flex items-center gap-2 font-display font-extrabold text-white text-xl">
-              <span className="inline-flex w-9 h-9 items-center justify-center rounded-full bg-blue">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2c3.5 5 6 8.5 6 12a6 6 0 11-12 0c0-3.5 2.5-7 6-12z"/></svg>
-              </span>
-              smyje<span className="text-blue">meto</span>.cz
-            </Link>
+            <Logo variant="light" />
             <p className="mt-4 text-sm text-mist/70 max-w-xs">
               Profesionální vysokotlaké čištění. Jednoduše, transparentně a s posudkem zdarma.
             </p>

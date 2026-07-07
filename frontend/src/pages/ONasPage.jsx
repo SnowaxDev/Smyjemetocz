@@ -4,6 +4,7 @@ import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
 import Button from "../components/Button";
+import Img from "../components/Img";
 import Seo from "../components/Seo";
 import { TEAM, CONTACT } from "../data/content";
 
@@ -35,7 +36,7 @@ export default function ONasPage() {
           <div className="lg:col-span-5">
             <BlurFade delay={0.15}>
               <div className="aspect-[4/5] rounded-[40px] overflow-hidden shadow-water">
-                <img src="https://images.unsplash.com/photo-1652092714075-1deeae9265bb?w=1000&q=80&auto=format&fit=crop" alt="Tým smyjemeto.cz" loading="lazy" className="w-full h-full object-cover" />
+                <Img src="https://images.unsplash.com/photo-1652092714075-1deeae9265bb?w=1000&q=80&auto=format&fit=crop" alt="Tým smyjemeto.cz" className="w-full h-full object-cover" />
               </div>
             </BlurFade>
           </div>
@@ -82,7 +83,7 @@ export default function ONasPage() {
               <BlurFade key={m.name} delay={i * 0.08}>
                 <div className="group relative">
                   <div className="aspect-[4/5] rounded-[32px] overflow-hidden bg-mist">
-                    <img src={m.img} alt={m.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <Img src={m.img} alt={m.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   </div>
                   <div className="absolute left-4 right-4 bottom-4 rounded-2xl bg-white/95 backdrop-blur p-3 border border-line shadow-soft">
                     <p className="font-display font-bold text-ink">{m.name}</p>

@@ -5,6 +5,7 @@ import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
 import Button from "../components/Button";
+import Img from "../components/Img";
 import Seo from "../components/Seo";
 import { CITIES } from "../data/cities";
 import { SERVICES, CONTACT, waLink } from "../data/content";
@@ -74,7 +75,7 @@ export default function CityPage() {
             {SERVICES.map((s) => (
               <Link key={s.slug} to={`/sluzby#${s.slug}`} className="group block rounded-[28px] bg-white border border-line overflow-hidden hover:shadow-water hover:border-blue/30 transition-all hover:-translate-y-1">
                 <div className="aspect-[16/10] overflow-hidden">
-                  <img src={s.image} alt={s.title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <Img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 </div>
                 <div className="p-5">
                   <h3 className="font-display text-xl font-bold text-ink">{s.title} {city.name}</h3>
