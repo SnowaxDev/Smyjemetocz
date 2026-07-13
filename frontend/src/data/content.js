@@ -4,7 +4,7 @@ export const CONTACT = {
   whatsappNumber: "420000000000",
   whatsappText: "Dobrý den, mám zájem o posudek zdarma.",
   email: "info@smyjemeto.cz",
-  region: "Dvůr Králové nad Labem a okolí (~30 km)",
+  region: "Dvůr Králové nad Labem a okolí (~50 km)",
   city: "Dvůr Králové nad Labem",
   hours: "Po–Pá 8:00 – 18:00 · So 9:00 – 14:00",
   ico: "—",
@@ -83,7 +83,7 @@ export const FAQ = [
   },
   {
     q: "Kam jezdíte?",
-    a: "Dvůr Králové nad Labem a okolí do 30 km. Po dohodě i dál — ozvěte se nám.",
+    a: "Dvůr Králové nad Labem a okolí do 50 km — Hradec Králové, Trutnov, Jičín, Náchod, Pardubice a další. Po dohodě i dál — ozvěte se nám.",
   },
   {
     q: "Jak rychle se ozvete?",

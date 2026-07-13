@@ -50,7 +50,8 @@ export default function CityPage() {
             <h1 className="mt-5 font-display text-4xl sm:text-5xl lg:text-6xl font-black text-ink leading-[0.95]">
               Vysokotlaké čištění <span className="text-blue">{city.name}</span> a okolí.
             </h1>
-            <p className="mt-5 text-lg text-slateMuted max-w-2xl">
+            {city.blurb && <p className="mt-5 text-lg text-ink font-medium max-w-2xl">{city.blurb}</p>}
+            <p className="mt-3 text-lg text-slateMuted max-w-2xl">
               Jezdíme k vám pravidelně. Fasády, dlažby, střechy, terasy, příjezdové cesty i ploty — vyčistíme tak, jako by to byly naše. Posudek zdarma, transparentní cena.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">

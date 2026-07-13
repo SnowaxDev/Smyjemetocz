@@ -7,6 +7,7 @@ import Button from "../components/Button";
 import Img from "../components/Img";
 import Seo from "../components/Seo";
 import { TEAM, CONTACT } from "../data/content";
+import { CITIES } from "../data/cities";
 
 export default function ONasPage() {
   return (
@@ -104,7 +105,7 @@ export default function ONasPage() {
             <span className="text-sm font-display font-semibold text-blue">REGION</span>
             <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Domácí značka pro východní Čechy.</h2>
             <p className="mt-4 text-slateMuted text-lg">
-              {CONTACT.region}. Jezdíme do okruhu cca 30 km — Trutnov, Jaroměř, Hradec Králové, Náchod, Hostinné, Nová Paka, Vrchlabí.
+              {CONTACT.region}. Jezdíme do okruhu cca <b>50 km</b> — {CITIES.slice(1, 13).map((c) => c.name).join(", ")} a desítky dalších obcí.
             </p>
             <p className="mt-3 text-slateMuted">Žijete dál? Napište nám — dohodneme se.</p>
             <Button to="/poptavka" className="mt-6">
