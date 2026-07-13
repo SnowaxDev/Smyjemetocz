@@ -29,6 +29,7 @@ export default function KontaktPage() {
         title="Kontakt — telefon, WhatsApp, e-mail | smyjemeto.cz"
         description="Ozvěte se nám — nejrychleji přes WhatsApp s fotkou. Telefon i e-mail samozřejmě fungují taky. Dvůr Králové nad Labem a okolí."
         path="/kontakt"
+        breadcrumbs={[{ name: "Domů", path: "/" }, { name: "Kontakt", path: "/kontakt" }]}
       />
       <section
         className="relative overflow-hidden"

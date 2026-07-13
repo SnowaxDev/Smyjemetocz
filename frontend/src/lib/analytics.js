@@ -11,8 +11,14 @@
  *   - Cookie banner "Jen nezbytné" -> denyAnalyticsConsent().
  */
 const GA_ID = process.env.REACT_APP_GA_ID;
-const GSC_TOKEN = process.env.REACT_APP_GSC_VERIFICATION;
 const CONSENT_KEY = "smyjemeto_cookie_consent";
+
+// Search-engine site verification tokens (optional).
+const VERIFICATIONS = {
+  "google-site-verification": process.env.REACT_APP_GSC_VERIFICATION,
+  "seznam-wmt": process.env.REACT_APP_SEZNAM_VERIFICATION,
+  "msvalidate.01": process.env.REACT_APP_BING_VERIFICATION,
+};
 
 let initialized = false;
 
@@ -21,14 +27,16 @@ function gtag() {
   window.dataLayer.push(arguments);
 }
 
-/** Inject the Google Search Console verification <meta> if a token is configured. */
+/** Inject search-engine verification <meta> tags (Google, Seznam, Bing) when configured. */
 export function injectSearchConsoleVerification() {
-  if (!GSC_TOKEN) return;
-  if (document.querySelector('meta[name="google-site-verification"]')) return;
-  const m = document.createElement("meta");
-  m.setAttribute("name", "google-site-verification");
-  m.setAttribute("content", GSC_TOKEN);
-  document.head.appendChild(m);
+  Object.entries(VERIFICATIONS).forEach(([name, content]) => {
+    if (!content) return;
+    if (document.querySelector(`meta[name="${name}"]`)) return;
+    const m = document.createElement("meta");
+    m.setAttribute("name", name);
+    m.setAttribute("content", content);
+    document.head.appendChild(m);
+  });
 }
 
 /** Load GA4 once, with consent denied by default (Consent Mode v2). */
@@ -81,4 +89,10 @@ export function trackPageview(path) {
     page_location: window.location.href,
     page_title: document.title,
   });
+}
+
+/** Report a custom conversion/event (e.g. lead submitted, WhatsApp click). */
+export function trackEvent(name, params = {}) {
+  if (!GA_ID || !window.gtag) return;
+  window.gtag("event", name, params);
 }

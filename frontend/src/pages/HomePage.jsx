@@ -11,6 +11,7 @@ import Button from "../components/Button";
 import Img from "../components/Img";
 import Seo, { SITE_ORIGIN } from "../components/Seo";
 import { SERVICES, FAQ, VALUES, HOW, CONTACT, waLink } from "../data/content";
+import { CITIES } from "../data/cities";
 import * as Icons from "lucide-react";
 import {
   Accordion,
@@ -24,32 +25,42 @@ const Lucide = ({ name, ...props }) => {
   return <Icon {...props} />;
 };
 
+const hasRealPhone = CONTACT.phone && !CONTACT.phone.includes("X");
+
 const JSONLD = [
   {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    "@id": SITE_ORIGIN + "/#business",
     name: "smyjemeto.cz",
     description:
       "Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a příjezdových cest. Dvůr Králové nad Labem a okolí.",
     url: SITE_ORIGIN,
-    telephone: CONTACT.phone,
+    image: SITE_ORIGIN + "/favicon.svg",
+    logo: SITE_ORIGIN + "/favicon.svg",
     email: CONTACT.email,
-    areaServed: { "@type": "City", name: "Dvůr Králové nad Labem" },
+    ...(hasRealPhone ? { telephone: CONTACT.phone } : {}),
     address: {
       "@type": "PostalAddress",
       addressLocality: "Dvůr Králové nad Labem",
       addressRegion: "Královéhradecký kraj",
       addressCountry: "CZ",
     },
-    openingHours: ["Mo-Fr 08:00-18:00", "Sa 09:00-14:00"],
+    geo: { "@type": "GeoCoordinates", latitude: 50.4366, longitude: 15.8127 },
+    areaServed: CITIES.map((c) => ({ "@type": "City", name: c.name })),
+    openingHoursSpecification: [
+      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "18:00" },
+      { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },
+    ],
     priceRange: "$$",
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "smyjemeto.cz",
-    url: SITE_ORIGIN,
-    inLanguage: "cs",
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Vysokotlaké čištění",
+      itemListElement: SERVICES.map((s) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", name: s.title },
+      })),
+    },
   },
   {
     "@context": "https://schema.org",
@@ -129,7 +140,11 @@ export default function HomePage() {
               <div className="relative aspect-[4/5] rounded-[40px] overflow-hidden shadow-water bg-mist">
                 <img
                   src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop"
-                  alt="Čistý dům po vysokotlakém čištění"
+                  alt="Čistý dům po vysokotlakém čištění fasády"
+                  width="1200"
+                  height="1500"
+                  fetchpriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
                 {/* Water spray rays */}

@@ -43,6 +43,7 @@ export default function PredAPoPage() {
         title="Před a po — galerie našich zakázek | smyjemeto.cz"
         description="Skutečné zakázky před a po vysokotlakém čištění. Fasády, dlažba, střechy, terasy i cesty. Posuňte slider a uvidíte rozdíl."
         path="/pred-a-po"
+        breadcrumbs={[{ name: "Domů", path: "/" }, { name: "Před a po", path: "/pred-a-po" }]}
       />
       <section
         className="relative overflow-hidden"

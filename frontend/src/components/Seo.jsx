@@ -30,6 +30,21 @@ function upsertLink(rel, href) {
   el.setAttribute("href", href);
 }
 
+function upsertJsonLd(id, obj) {
+  let el = document.getElementById(id);
+  if (!obj) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("script");
+    el.type = "application/ld+json";
+    el.id = id;
+    document.head.appendChild(el);
+  }
+  el.textContent = JSON.stringify(obj);
+}
+
 /**
  * Per-page document head manager (title, description, canonical, Open Graph, Twitter).
  * Zero-dependency — works in a CRA SPA and is read by JS-rendering crawlers (Googlebot).
@@ -41,9 +56,11 @@ export default function Seo({
   image = DEFAULT_OG_IMAGE,
   type = "website",
   noindex = false,
+  breadcrumbs = null,
 }) {
   const { pathname } = useLocation();
   const url = SITE_ORIGIN + (path || pathname);
+  const crumbsKey = breadcrumbs ? JSON.stringify(breadcrumbs) : "";
 
   useEffect(() => {
     if (title) document.title = title;
@@ -63,7 +80,23 @@ export default function Seo({
     upsertMeta("name", "twitter:title", title);
     upsertMeta("name", "twitter:description", description);
     upsertMeta("name", "twitter:image", image);
-  }, [title, description, url, image, type, noindex]);
+
+    upsertJsonLd(
+      "ld-breadcrumb",
+      breadcrumbs && breadcrumbs.length
+        ? {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: breadcrumbs.map((b, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: b.name,
+              item: SITE_ORIGIN + b.path,
+            })),
+          }
+        : null
+    );
+  }, [title, description, url, image, type, noindex, crumbsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 }

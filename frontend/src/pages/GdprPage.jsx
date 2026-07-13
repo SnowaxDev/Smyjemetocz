@@ -11,6 +11,7 @@ export default function GdprPage() {
         title="Ochrana osobních údajů (GDPR) | smyjemeto.cz"
         description="Jak smyjemeto.cz zpracovává a chrání vaše osobní údaje z poptávkového formuláře. Vaše práva, doba uchování a kontakt."
         path="/gdpr"
+        breadcrumbs={[{ name: "Domů", path: "/" }, { name: "GDPR", path: "/gdpr" }]}
       />
       <div className="container-x py-16 md:py-24 max-w-4xl">
         <BlurFade>

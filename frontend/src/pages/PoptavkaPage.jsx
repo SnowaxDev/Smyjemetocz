@@ -12,6 +12,7 @@ import { SERVICES, CONTACT, waLink } from "../data/content";
 import { CITIES } from "../data/cities";
 import { toast, Toaster } from "sonner";
 import api, { formatApiError } from "../lib/api";
+import { trackEvent } from "../lib/analytics";
 import { Calendar } from "../components/ui/calendar";
 import { cs } from "date-fns/locale";
 
@@ -119,6 +120,7 @@ export default function PoptavkaPage() {
         preferred_time_slot: data.slot || null, message: data.message.trim() || null,
         photos: data.photos, consent: data.consent, website: data.website, started_at: startedAt,
       });
+      trackEvent("generate_lead", { service: data.service, city: finalCity, has_photos: data.photos.length > 0 });
       setSuccess(true);
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Nepodařilo se odeslat.");

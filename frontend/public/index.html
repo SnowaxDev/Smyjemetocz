@@ -27,23 +27,83 @@
 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <!--
-        manifest.json provides metadata used when your web app is installed on a
-        user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-        -->
-        <!--
-        Notice the use of %PUBLIC_URL% in the tags above.
-        It will be replaced with the URL of the `public` folder during the build.
-        Only files inside the `public` folder can be referenced from the HTML.
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800;900&display=swap"
+        />
 
-        Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-        work correctly both with client-side routing and a non-root public URL.
-        Learn how to configure a non-root public URL by running `npm run build`.
-        -->
         <title>smyjemeto.cz — vysokotlaké čištění | Dvůr Králové n. L.</title>
+
+        <!-- Static structured data — read by every crawler, incl. ones that don't run JS -->
+        <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          "name": "smyjemeto.cz",
+          "alternateName": "Smyjemeto",
+          "url": "https://smyjemeto.cz/",
+          "logo": "https://smyjemeto.cz/favicon.svg",
+          "image": "https://smyjemeto.cz/favicon.svg",
+          "description": "Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras a příjezdových cest. Dvůr Králové nad Labem a okolí.",
+          "email": "info@smyjemeto.cz",
+          "areaServed": "Dvůr Králové nad Labem a okolí (Královéhradecký kraj)",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Dvůr Králové nad Labem",
+            "addressRegion": "Královéhradecký kraj",
+            "addressCountry": "CZ"
+          }
+        }
+        </script>
+        <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          "name": "smyjemeto.cz",
+          "url": "https://smyjemeto.cz/",
+          "inLanguage": "cs"
+        }
+        </script>
     </head>
     <body>
-        <noscript>You need to enable JavaScript to run this app.</noscript>
+        <noscript>
+            <div style="max-width:920px;margin:0 auto;padding:24px;font-family:system-ui,Arial,sans-serif;line-height:1.6;color:#0A1F33">
+                <h1>Vysokotlaké čištění fasád, dlažby a střech — Dvůr Králové nad Labem</h1>
+                <p>
+                    smyjemeto.cz — profesionální vysokotlaké čištění fasád, zámkové dlažby,
+                    střech, teras a dřeva, příjezdových cest, plotů a bran. Dvůr Králové nad
+                    Labem a okolí (~30 km). Posudek zdarma, transparentní cena, šetrně k povrchu.
+                </p>
+                <h2>Naše služby</h2>
+                <ul>
+                    <li><a href="/sluzby#fasada">Čištění fasád</a></li>
+                    <li><a href="/sluzby#dlazba">Čištění zámkové dlažby</a></li>
+                    <li><a href="/sluzby#strecha">Čištění střech</a></li>
+                    <li><a href="/sluzby#terasa">Čištění teras a dřeva</a></li>
+                    <li><a href="/sluzby#cesta">Čištění příjezdových cest</a></li>
+                    <li><a href="/sluzby#ploty">Čištění plotů a bran</a></li>
+                </ul>
+                <h2>Kam jezdíme</h2>
+                <ul>
+                    <li><a href="/cisteni/dvur-kralove-nad-labem">Dvůr Králové nad Labem</a></li>
+                    <li><a href="/cisteni/trutnov">Trutnov</a></li>
+                    <li><a href="/cisteni/jaromer">Jaroměř</a></li>
+                    <li><a href="/cisteni/hradec-kralove">Hradec Králové</a></li>
+                    <li><a href="/cisteni/nachod">Náchod</a></li>
+                    <li><a href="/cisteni/hostinne">Hostinné</a></li>
+                    <li><a href="/cisteni/nova-paka">Nová Paka</a></li>
+                    <li><a href="/cisteni/vrchlabi">Vrchlabí</a></li>
+                </ul>
+                <h2>Kontakt</h2>
+                <p>Dvůr Králové nad Labem a okolí · <a href="mailto:info@smyjemeto.cz">info@smyjemeto.cz</a></p>
+                <p>
+                    <a href="/poptavka">Nezávazná poptávka — posudek zdarma</a> ·
+                    <a href="/pred-a-po">Galerie před a po</a> ·
+                    <a href="/o-nas">O nás</a> ·
+                    <a href="/kontakt">Kontakt</a>
+                </p>
+            </div>
+        </noscript>
         <div id="root"></div>
         <!--
       This HTML file is a template.

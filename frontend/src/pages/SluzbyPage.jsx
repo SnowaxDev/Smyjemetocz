@@ -8,7 +8,7 @@ import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
 import Button from "../components/Button";
 import Img from "../components/Img";
-import Seo from "../components/Seo";
+import Seo, { SITE_ORIGIN } from "../components/Seo";
 
 const Lucide = ({ name, ...props }) => {
   const Icon = Icons[name] || Icons.Sparkles;
@@ -33,7 +33,20 @@ export default function SluzbyPage() {
         title="Služby — čištění fasád, dlažby, střech a teras | smyjemeto.cz"
         description="Vysokotlaké čištění fasád, zámkové dlažby, střech, teras a dřeva, příjezdových cest i plotů. Posudek a cena předem, úklid po nás v ceně."
         path="/sluzby"
+        breadcrumbs={[{ name: "Domů", path: "/" }, { name: "Služby", path: "/sluzby" }]}
       />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(
+        SERVICES.map((s) => ({
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: `${s.title} — vysokotlaké čištění`,
+          serviceType: s.title,
+          description: s.desc,
+          provider: { "@type": "LocalBusiness", name: "smyjemeto.cz", "@id": SITE_ORIGIN + "/#business" },
+          areaServed: "Dvůr Králové nad Labem a okolí",
+          url: `${SITE_ORIGIN}/sluzby#${s.slug}`,
+        }))
+      ) }} />
       {/* Header */}
       <section
         data-testid="services-header"

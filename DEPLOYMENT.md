@@ -169,8 +169,33 @@ denied) a začne sbírat data až po souhlasu v cookie liště.
    (web už ho má na `https://smyjemeto.cz/sitemap.xml`).
 4. *(volitelné)* URL Inspection → „Request indexing" pro homepage a hlavní stránky.
 
-> Strukturovaná data (LocalBusiness, WebSite, **FAQPage**, city LocalBusiness)
-> jsou už v kódu — otestuj je v [Rich Results Test](https://search.google.com/test/rich-results).
+> Strukturovaná data (Organization, WebSite, LocalBusiness, **FAQPage**, Service,
+> BreadcrumbList, city LocalBusiness) jsou v kódu i staticky v index.html —
+> otestuj v [Rich Results Test](https://search.google.com/test/rich-results).
+
+### Seznam Webmaster (CZ trh — důležité!) + Bing
+- **Seznam**: [search.seznam.cz/wmt](https://search.seznam.cz/wmt) → přidej web →
+  ověř metodou *HTML značka* → hodnotu vlož do env `REACT_APP_SEZNAM_VERIFICATION`
+  → redeploy → přidej sitemapu.
+- **Bing**: [bing.com/webmasters](https://www.bing.com/webmasters) → ověř →
+  env `REACT_APP_BING_VERIFICATION` → redeploy → přidej sitemapu.
+
+### Lokální balíček (rozhoduje o #1 v okolí) — mimo web
+1. **Google Business Profile** ([business.google.com](https://business.google.com))
+   — založ/ověř firmu, kategorie „Úklidová služba / Tlakové mytí", stejné NAP
+   (jméno, adresa, telefon) jako na webu, foto, otevírací doba.
+2. **Firmy.cz** (Seznam) a **Mapy.cz** — registrace firmy (v ČR klíčové).
+3. Sbírej **reálné recenze** na Googlu → jakmile budou, přidáme do webu
+   `AggregateRating` schema → hvězdičky ve výsledcích.
+
+### GEO — AI vyhledávače (ChatGPT, Perplexity, AI Overviews)
+- `robots.txt` už **explicitně povoluje** AI crawlery (GPTBot, ClaudeBot,
+  PerplexityBot, Google-Extended, CCBot…).
+- `https://smyjemeto.cz/llms.txt` = faktický souhrn firmy pro LLM.
+- Statická strukturovaná data + `<noscript>` obsah v index.html zajišťují, že
+  i crawler bez JS (Seznam, AI) vidí obsah, služby a odkazy.
+- **Největší budoucí zlepšení:** SSR/SSG (migrace na Next.js) — plný HTML pro
+  všechny boty. Nabízím jako samostatný krok.
 
 ---
 

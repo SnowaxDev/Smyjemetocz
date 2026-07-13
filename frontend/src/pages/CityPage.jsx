@@ -22,6 +22,7 @@ export default function CityPage() {
         title={`Vysokotlaké čištění ${city.name} | smyjemeto.cz`}
         description={`Profesionální vysokotlaké čištění fasád, dlažby, střech, teras a cest v ${city.name} a okolí. Posudek zdarma, transparentní cena.`}
         path={`/cisteni/${city.slug}`}
+        breadcrumbs={[{ name: "Domů", path: "/" }, { name: `Čištění ${city.name}`, path: `/cisteni/${city.slug}` }]}
       />
       {/* JSON-LD LocalBusiness */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({

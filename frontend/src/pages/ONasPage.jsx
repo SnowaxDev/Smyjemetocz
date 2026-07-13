@@ -15,6 +15,7 @@ export default function ONasPage() {
         title="O nás — domácí parta z Dvora Králové | smyjemeto.cz"
         description="Mladý tým z Dvora Králové, který baví vidět rozdíl. Pracujeme s vodou, hlavou a respektem k povrchům. Posudek a cena předem."
         path="/o-nas"
+        breadcrumbs={[{ name: "Domů", path: "/" }, { name: "O nás", path: "/o-nas" }]}
       />
       <section
         className="relative overflow-hidden"

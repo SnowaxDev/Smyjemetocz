@@ -1,6 +1,7 @@
 import React from "react";
-import { CONTACT, waLink } from "../data/content";
+import { waLink } from "../data/content";
 import { MessageCircle } from "lucide-react";
+import { trackEvent } from "../lib/analytics";
 
 export default function WhatsAppFab() {
   return (
@@ -10,6 +11,7 @@ export default function WhatsAppFab() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Napsat na WhatsApp"
+      onClick={() => trackEvent("contact", { method: "whatsapp" })}
       className="fixed bottom-5 right-5 md:bottom-7 md:right-7 z-50 group"
     >
       <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-40 animate-ping" />
