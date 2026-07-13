@@ -52,7 +52,9 @@ export default function Footer() {
               <li><Link to="/pred-a-po" className="hover:text-aqua">Galerie před / po</Link></li>
               <li><Link to="/poptavka" className="hover:text-aqua">Posudek zdarma</Link></li>
               <li><Link to="/gdpr" className="hover:text-aqua">GDPR</Link></li>
-              <li><span className="text-mist/50">IČO: {CONTACT.ico}</span></li>
+              <li className="pt-2 text-mist/50">{CONTACT.ownerName}</li>
+              <li className="text-mist/50">IČO: {CONTACT.ico}</li>
+              <li className="text-mist/50">{CONTACT.address}</li>
             </ul>
           </div>
         </div>

@@ -86,7 +86,13 @@ export default function KontaktPage() {
                 <li className="flex items-start gap-3"><Mail className="w-5 h-5 text-blue mt-0.5"/> <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a></li>
                 <li className="flex items-start gap-3"><Phone className="w-5 h-5 text-blue mt-0.5"/> <a href={CONTACT.phoneLink} className="hover:text-blue">{CONTACT.phone}</a></li>
               </ul>
-              <Button to="/poptavka" className="mt-8">
+              <div className="mt-6 rounded-2xl bg-mist/60 p-4 text-sm text-slateMuted">
+                <p className="font-display font-semibold text-ink">Fakturační údaje</p>
+                <p className="mt-1">{CONTACT.ownerName}</p>
+                <p>IČO: {CONTACT.ico}</p>
+                <p>{CONTACT.address}</p>
+              </div>
+              <Button to="/poptavka" className="mt-6">
                 Posudek zdarma <ArrowRight className="w-4 h-4" />
               </Button>
             </div>

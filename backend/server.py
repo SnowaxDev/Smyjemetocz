@@ -39,8 +39,9 @@ resend.api_key = RESEND_API_KEY
 
 # Brand / contact details used in customer e-mails.
 BRAND_NAME = "smyjemeto.cz"
-BRAND_REGION = os.environ.get('BRAND_REGION', 'Dvůr Králové nad Labem a okolí')
-BUSINESS_PHONE = os.environ.get('BUSINESS_PHONE', '')
+BRAND_REGION = os.environ.get('BRAND_REGION', 'Dvůr Králové nad Labem a okolí (~50 km)')
+BUSINESS_PHONE = os.environ.get('BUSINESS_PHONE', '+420 702 819 973')
+BUSINESS_ICO = os.environ.get('BUSINESS_ICO', '24889229')
 
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALG = "HS256"
@@ -332,10 +333,11 @@ def _brand_footer() -> str:
     if BUSINESS_PHONE:
         contact.append(f"Tel: {html.escape(BUSINESS_PHONE)}")
     contact.append(html.escape(BUSINESS_EMAIL))
+    ico_line = f'<br>IČO: {html.escape(BUSINESS_ICO)}' if BUSINESS_ICO else ''
     return (
         '<div style="background:#0A1F33;padding:18px 28px;color:#E8EEF2;font-size:12px;line-height:1.7">'
         '<b style="color:#fff">smyjemeto.cz</b> — vysokotlaké čištění<br>'
-        f'{html.escape(BRAND_REGION)}<br>{" · ".join(contact)}</div>'
+        f'{html.escape(BRAND_REGION)}<br>{" · ".join(contact)}{ico_line}</div>'
     )
 
 

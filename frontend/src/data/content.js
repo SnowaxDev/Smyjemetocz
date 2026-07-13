@@ -1,13 +1,18 @@
 export const CONTACT = {
-  phone: "+420 XXX XXX XXX",
-  phoneLink: "tel:+420000000000",
-  whatsappNumber: "420000000000",
+  phone: "+420 702 819 973",
+  phoneLink: "tel:+420702819973",
+  whatsappNumber: "420702819973",
   whatsappText: "Dobrý den, mám zájem o posudek zdarma.",
   email: "info@smyjemeto.cz",
   region: "Dvůr Králové nad Labem a okolí (~50 km)",
   city: "Dvůr Králové nad Labem",
   hours: "Po–Pá 8:00 – 18:00 · So 9:00 – 14:00",
-  ico: "—",
+  // Fakturační / zákonné údaje (živnostenský rejstřík)
+  ownerName: "Dušan Macháček",
+  ico: "24889229",
+  street: "Fibichova 1294",
+  zip: "544 01",
+  address: "Fibichova 1294, 544 01 Dvůr Králové nad Labem",
 };
 
 export const waLink = (text = CONTACT.whatsappText) =>

@@ -40,8 +40,12 @@ const JSONLD = [
     logo: SITE_ORIGIN + "/favicon.svg",
     email: CONTACT.email,
     ...(hasRealPhone ? { telephone: CONTACT.phone } : {}),
+    legalName: CONTACT.ownerName,
+    identifier: { "@type": "PropertyValue", propertyID: "ICO", value: CONTACT.ico },
     address: {
       "@type": "PostalAddress",
+      streetAddress: CONTACT.street,
+      postalCode: CONTACT.zip,
       addressLocality: "Dvůr Králové nad Labem",
       addressRegion: "Královéhradecký kraj",
       addressCountry: "CZ",
