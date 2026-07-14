@@ -262,8 +262,14 @@ class TestAdminLeadManagement:
         r = client.get("/api/admin/leads/stats", headers=auth(admin_token))
         assert r.status_code == 200
         data = r.json()
-        assert "total" in data and "by_status" in data and "last_30_days" in data
+        for key in ("total", "by_status", "by_service", "by_city", "last_7_days",
+                    "last_30_days", "this_month", "conversion_rate", "daily"):
+            assert key in data, f"missing {key}"
         assert data["total"] >= 1
+        assert isinstance(data["by_service"], dict) and isinstance(data["by_city"], list)
+        assert len(data["daily"]) == 30
+        assert all("date" in d and "count" in d for d in data["daily"])
+        assert data["last_7_days"] <= data["last_30_days"] <= data["total"]
 
     def test_update_status_and_notes(self, client, admin_token):
         lead_id = client.post("/api/lead", json=wizard_payload(phone="+420655000001")).json()["id"]

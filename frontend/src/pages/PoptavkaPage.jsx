@@ -78,7 +78,9 @@ export default function PoptavkaPage() {
   });
   const update = (patch) => setData((d) => ({ ...d, ...patch }));
 
-  const finalCity = data.city === "__other__" ? data.customCity.trim() : data.city;
+  const finalCity = data.city === "__other__"
+    ? data.customCity.trim()
+    : (CITIES.find((c) => c.slug === data.city)?.name || data.city);
   const emailBad = data.email.trim().length > 0 && !EMAIL_RE.test(data.email.trim());
 
   const stepValid = useMemo(() => {

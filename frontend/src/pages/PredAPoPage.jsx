@@ -110,7 +110,7 @@ export default function PredAPoPage() {
                     className="block w-full text-left rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
                   >
                     <div className="relative aspect-[4/3]">
-                      <BeforeAfter before={p.before} after={p.after} alt={p.title} startAt={55} interactive={false} className="rounded-none" />
+                      <BeforeAfter before={p.before} after={p.after} alt={p.title} interactive={false} autoPlay className="rounded-none" />
                       <span className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1 text-xs font-display font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
                         Porovnat <Maximize2 className="w-3.5 h-3.5" />
                       </span>
@@ -153,7 +153,7 @@ export default function PredAPoPage() {
                 <X className="w-5 h-5" />
               </button>
               <div className="aspect-[16/10]">
-                <BeforeAfter before={lightbox.before} after={lightbox.after} alt={lightbox.title} />
+                <BeforeAfter before={lightbox.before} after={lightbox.after} alt={lightbox.title} className="rounded-[24px]" />
               </div>
               <div className="mt-4 text-white">
                 <h3 className="font-display text-2xl font-bold">{lightbox.title}</h3>

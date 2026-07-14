@@ -603,14 +603,61 @@ async def admin_list_leads(
 
 @api_router.get("/admin/leads/stats")
 async def admin_stats(admin=Depends(require_admin)):
-    pipeline = [{"$group": {"_id": "$status", "count": {"$sum": 1}}}]
-    rows = await db.leads.aggregate(pipeline).to_list(50)
-    by_status = {r["_id"] or "new": r["count"] for r in rows}
-    total = sum(by_status.values())
-    # last 30 days
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-    last30 = await db.leads.count_documents({"created_at": {"$gte": cutoff}})
-    return {"total": total, "by_status": by_status, "last_30_days": last30}
+    # Aggregate in Python — small volume, and avoids DB-specific pipeline features.
+    docs = await db.leads.find(
+        {}, {"_id": 0, "created_at": 1, "status": 1, "service": 1, "city": 1}
+    ).to_list(10000)
+
+    now = datetime.now(timezone.utc)
+    d7 = (now - timedelta(days=7)).isoformat()
+    d30 = (now - timedelta(days=30)).isoformat()
+    month_prefix = now.strftime("%Y-%m")
+
+    by_status, by_service, by_city, daily_map = {}, {}, {}, {}
+    last7 = last30 = this_month = 0
+    for d in docs:
+        ca = d.get("created_at") or ""
+        st = d.get("status") or "new"
+        sv = d.get("service") or "jine"
+        ci = (d.get("city") or "").strip()
+        by_status[st] = by_status.get(st, 0) + 1
+        by_service[sv] = by_service.get(sv, 0) + 1
+        if ci:
+            by_city[ci] = by_city.get(ci, 0) + 1
+        if ca >= d7:
+            last7 += 1
+        if ca >= d30:
+            last30 += 1
+        if ca[:7] == month_prefix:
+            this_month += 1
+        day = ca[:10]
+        if day:
+            daily_map[day] = daily_map.get(day, 0) + 1
+
+    total = len(docs)
+    # zero-filled daily series for the last 30 days (oldest -> newest)
+    daily = [
+        {"date": (now - timedelta(days=i)).strftime("%Y-%m-%d"),
+         "count": daily_map.get((now - timedelta(days=i)).strftime("%Y-%m-%d"), 0)}
+        for i in range(29, -1, -1)
+    ]
+    top_cities = sorted(
+        ({"name": k, "count": v} for k, v in by_city.items()),
+        key=lambda x: x["count"], reverse=True,
+    )[:8]
+    conversion = round(by_status.get("done", 0) / total * 100) if total else 0
+
+    return {
+        "total": total,
+        "by_status": by_status,
+        "by_service": by_service,
+        "by_city": top_cities,
+        "last_7_days": last7,
+        "last_30_days": last30,
+        "this_month": this_month,
+        "conversion_rate": conversion,
+        "daily": daily,
+    }
 
 
 @api_router.get("/admin/leads/{lead_id}")
