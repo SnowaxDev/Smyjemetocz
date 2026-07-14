@@ -45,16 +45,23 @@ export default function AdminHome() {
   const [stats, setStats] = useState(null);
   const [latest, setLatest] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [days, setDays] = useState(30);
+
+  useEffect(() => { document.title = "Přehled — smyjemeto.cz admin"; }, []);
 
   useEffect(() => {
-    document.title = "Přehled — smyjemeto.cz admin";
     (async () => {
       try {
-        const [s, l] = await Promise.all([
-          api.get("/admin/leads/stats"),
-          api.get("/admin/leads", { params: { limit: 6 } }),
-        ]);
+        const s = await api.get("/admin/leads/stats", { params: { days } });
         setStats(s.data);
+      } catch (e) { console.error(e); }
+    })();
+  }, [days]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const l = await api.get("/admin/leads", { params: { limit: 6 } });
         setLatest(l.data);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
@@ -96,7 +103,20 @@ export default function AdminHome() {
           ) : (
             <>
               {/* Leads over time */}
-              <Card title="Poptávky za posledních 30 dní" className="mt-8">
+              <Card
+                title={`Poptávky za ${days} dní`}
+                className="mt-8"
+                action={
+                  <div className="inline-flex rounded-pill bg-mist p-1">
+                    {[30, 90].map((d) => (
+                      <button key={d} onClick={() => setDays(d)}
+                        className={`px-3 py-1 rounded-pill text-xs font-display font-semibold transition-colors ${days === d ? "bg-white text-ink shadow-soft" : "text-slateMuted"}`}>
+                        {d} dní
+                      </button>
+                    ))}
+                  </div>
+                }
+              >
                 <div className="h-[240px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={stats.daily} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
@@ -107,7 +127,7 @@ export default function AdminHome() {
                         </linearGradient>
                       </defs>
                       <CartesianGrid vertical={false} stroke={LINE} strokeDasharray="3 3" />
-                      <XAxis dataKey="date" tickFormatter={shortDay} interval={4} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: LINE }} />
+                      <XAxis dataKey="date" tickFormatter={shortDay} interval={Math.max(3, Math.floor((stats.daily?.length || 30) / 8))} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: LINE }} />
                       <YAxis allowDecimals={false} width={28} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={false} />
                       <Tooltip content={<ChartTooltip labelFmt={shortDay} />} />
                       <Area type="monotone" dataKey="count" stroke={BLUE} strokeWidth={2} fill="url(#baFill)" activeDot={{ r: 5, fill: BLUE }} />

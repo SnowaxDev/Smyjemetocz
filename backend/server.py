@@ -235,6 +235,31 @@ class LeadResponse(BaseModel):
 class LeadUpdate(BaseModel):
     status: Optional[LeadStatus] = None
     notes: Optional[str] = Field(default=None, max_length=4000)
+    # editable client data
+    name: Optional[str] = Field(default=None, max_length=120)
+    phone: Optional[str] = Field(default=None, min_length=3, max_length=30)
+    email: Optional[str] = None
+    service: Optional[ServiceLiteral] = None
+    city: Optional[str] = Field(default=None, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=200)
+    area_size: Optional[str] = Field(default=None, max_length=60)
+    message: Optional[str] = Field(default=None, max_length=2000)
+    preferred_date: Optional[str] = None
+    preferred_time_slot: Optional[Literal['morning', 'afternoon', 'evening', 'flexible']] = None
+
+
+class LeadAdminCreate(BaseModel):
+    """Lead/client created manually from the admin dashboard."""
+    name: str = Field(..., min_length=1, max_length=120)
+    phone: str = Field(..., min_length=3, max_length=30)
+    email: Optional[str] = None
+    service: ServiceLiteral = "jine"
+    city: Optional[str] = Field(default=None, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=200)
+    area_size: Optional[str] = Field(default=None, max_length=60)
+    message: Optional[str] = Field(default=None, max_length=2000)
+    notes: Optional[str] = Field(default=None, max_length=4000)
+    status: LeadStatus = "new"
 
 
 class LoginRequest(BaseModel):
@@ -349,6 +374,17 @@ def _email_shell(inner: str) -> str:
     )
 
 
+def _email_button(href: str, label: str) -> str:
+    """Bulletproof (table-based) pill CTA button for e-mails."""
+    return (
+        '<table cellpadding="0" cellspacing="0" role="presentation" style="margin:18px 0 2px">'
+        f'<tr><td style="border-radius:999px;background:#0099DB">'
+        f'<a href="{html.escape(href, quote=True)}" style="display:inline-block;padding:12px 26px;color:#fff;'
+        'text-decoration:none;font-family:Montserrat,Arial,sans-serif;font-weight:700;font-size:14px">'
+        f'{html.escape(label)}</a></td></tr></table>'
+    )
+
+
 def render_status_email_html(lead: dict, status: str) -> str:
     """Branded customer e-mail for a status change (confirmed/scheduled/done)."""
     tpl = STATUS_EMAILS[status]
@@ -393,7 +429,8 @@ def render_confirmation_html(lead: Lead) -> str:
         + '<table style="width:100%;border-collapse:collapse;background:#F3F7FA;border-radius:14px">'
         + '<tr><td style="padding:14px 16px 2px"><b style="font-family:Montserrat,Arial,sans-serif;font-size:12px;color:#0099DB;letter-spacing:.4px">VAŠE POPTÁVKA</b></td></tr>'
         + f'<tr><td style="padding:0 16px 14px"><table style="width:100%">{rows_html}</table></td></tr></table>'
-        + '<p style="margin:16px 0 0;color:#5D7488;font-size:13px">Potřebujete něco upřesnit? Odpovězte na tento e-mail nebo nám napište na WhatsApp.</p>'
+        + (_email_button(f"tel:{re.sub(r'[^0-9+]', '', BUSINESS_PHONE)}", f"Zavolat {BUSINESS_PHONE}") if BUSINESS_PHONE else "")
+        + '<p style="margin:14px 0 0;color:#5D7488;font-size:13px">Potřebujete něco upřesnit? Stačí odpovědět na tento e-mail — dorazí přímo k nám.</p>'
         + '</div>'
         + _brand_footer()
     )
@@ -441,6 +478,7 @@ async def send_status_email(lead: dict, status: str):
     try:
         await asyncio.to_thread(resend.Emails.send, {
             "from": SENDER_EMAIL, "to": [email],
+            "reply_to": BUSINESS_EMAIL,
             "subject": STATUS_EMAILS[status]["subject"],
             "html": render_status_email_html(lead, status),
         })
@@ -471,6 +509,7 @@ async def send_lead_emails(lead: Lead):
         try:
             await asyncio.to_thread(resend.Emails.send, {
                 "from": SENDER_EMAIL, "to": [lead.email],
+                "reply_to": BUSINESS_EMAIL,
                 "subject": "Děkujeme za poptávku — smyjemeto.cz",
                 "html": render_confirmation_html(lead),
             })
@@ -601,8 +640,34 @@ async def admin_list_leads(
     return docs
 
 
+@api_router.post("/admin/leads")
+async def admin_create_lead(payload: LeadAdminCreate, admin=Depends(require_admin)):
+    """Add a client/lead manually from the dashboard (no e-mail is sent)."""
+    email_clean = (payload.email or "").strip()
+    email = email_clean if email_clean and EMAIL_RE.match(email_clean) else None
+    lead = Lead(
+        name=payload.name.strip(),
+        phone=payload.phone.strip(),
+        email=email,
+        service=payload.service,
+        city=(payload.city or "").strip() or None,
+        address=(payload.address or "").strip() or None,
+        area_size=(payload.area_size or "").strip() or None,
+        message=(payload.message or "").strip() or None,
+        notes=(payload.notes or "").strip() or None,
+        consent=True,
+        status=payload.status,
+        source="manual",
+    )
+    doc = lead.model_dump()
+    doc["created_at"] = doc["created_at"].isoformat()
+    doc["updated_at"] = doc["updated_at"].isoformat()
+    await db.leads.insert_one(doc)
+    return await db.leads.find_one({"id": lead.id}, {"_id": 0})
+
+
 @api_router.get("/admin/leads/stats")
-async def admin_stats(admin=Depends(require_admin)):
+async def admin_stats(days: int = Query(30, ge=7, le=365), admin=Depends(require_admin)):
     # Aggregate in Python — small volume, and avoids DB-specific pipeline features.
     docs = await db.leads.find(
         {}, {"_id": 0, "created_at": 1, "status": 1, "service": 1, "city": 1}
@@ -635,11 +700,11 @@ async def admin_stats(admin=Depends(require_admin)):
             daily_map[day] = daily_map.get(day, 0) + 1
 
     total = len(docs)
-    # zero-filled daily series for the last 30 days (oldest -> newest)
+    # zero-filled daily series for the requested window (oldest -> newest)
     daily = [
         {"date": (now - timedelta(days=i)).strftime("%Y-%m-%d"),
          "count": daily_map.get((now - timedelta(days=i)).strftime("%Y-%m-%d"), 0)}
-        for i in range(29, -1, -1)
+        for i in range(days - 1, -1, -1)
     ]
     top_cities = sorted(
         ({"name": k, "count": v} for k, v in by_city.items()),

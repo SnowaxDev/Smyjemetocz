@@ -297,6 +297,44 @@ class TestAdminLeadManagement:
     def test_delete_missing_404(self, client, admin_token):
         assert client.delete("/api/admin/leads/nope", headers=auth(admin_token)).status_code == 404
 
+    def test_admin_create_client(self, client, admin_token):
+        r = client.post("/api/admin/leads", json={
+            "name": "Ručně Klient", "phone": "+420700123123", "email": "rk@example.cz",
+            "service": "dlazba", "city": "Trutnov", "address": "Nádražní 5", "status": "contacted",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["name"] == "Ručně Klient" and body["source"] == "manual"
+        assert body["status"] == "contacted" and body["consent"] is True
+        # shows up in the list
+        rows = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(admin_token)).json()
+        assert any(l["id"] == body["id"] for l in rows)
+
+    def test_admin_create_requires_auth(self, client):
+        r = client.post("/api/admin/leads", json={"name": "X", "phone": "+420700000000", "service": "jine"})
+        assert r.status_code == 401
+
+    def test_admin_create_missing_name_422(self, client, admin_token):
+        r = client.post("/api/admin/leads", json={"phone": "+420700000000", "service": "jine"}, headers=auth(admin_token))
+        assert r.status_code == 422
+
+    def test_edit_client_fields(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420700900900")).json()["id"]
+        r = client.patch(f"/api/admin/leads/{lead_id}", json={
+            "name": "Nové Jméno", "phone": "+420111222333", "email": "nove@example.cz",
+            "service": "strecha", "city": "Náchod", "address": "Zámecká 9",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["name"] == "Nové Jméno" and d["phone"] == "+420111222333"
+        assert d["email"] == "nove@example.cz" and d["service"] == "strecha"
+        assert d["city"] == "Náchod" and d["address"] == "Zámecká 9"
+
+    def test_stats_days_param(self, client, admin_token):
+        r = client.get("/api/admin/leads/stats", params={"days": 90}, headers=auth(admin_token))
+        assert r.status_code == 200
+        assert len(r.json()["daily"]) == 90
+
 
 # ============================================================
 #  OWNER SIDE — portfolio (before/after gallery)
