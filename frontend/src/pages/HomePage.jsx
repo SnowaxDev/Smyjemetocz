@@ -229,7 +229,6 @@ export default function HomePage() {
                 before="https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?w=1600&q=80&auto=format"
                 after="https://images.unsplash.com/photo-1582493073538-9908935b6c41?w=1600&q=80&auto=format"
                 alt="Střecha před a po"
-                autoPlay
                 className="rounded-[32px]"
               />
             </div>

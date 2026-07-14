@@ -164,18 +164,6 @@ body {
     align-items: center;
     justify-content: center;
 }
-@keyframes ba-sweep {
-    0%,
-    100% {
-        --ba-pos: 30%;
-    }
-    50% {
-        --ba-pos: 78%;
-    }
-}
-.ba-play {
-    animation: ba-sweep 6s ease-in-out infinite;
-}
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {

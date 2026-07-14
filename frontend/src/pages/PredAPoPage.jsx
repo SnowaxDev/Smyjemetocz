@@ -59,7 +59,7 @@ export default function PredAPoPage() {
               Posuňte. Uvidíte <span className="text-blue">rozdíl</span>.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
-              Skutečné zakázky. Bez retuše. Klepněte na fotku a porovnejte posuvníkem.
+              Skutečné zakázky. Bez retuše. Přejeďte posuvníkem přímo v náhledu a uvidíte rozdíl.
             </p>
           </BlurFade>
         </div>
@@ -104,16 +104,22 @@ export default function PredAPoPage() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filtered.map((p, i) => (
                 <BlurFade key={p.id} delay={(i % 3) * 0.06}>
-                  <button
-                    onClick={() => setLightbox(p)}
+                  <div
                     data-testid={`portfolio-item-${p.id}`}
-                    className="block w-full text-left rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
+                    className="rounded-[32px] overflow-hidden bg-white border border-line hover:shadow-water hover:border-blue/30 transition-all group"
                   >
                     <div className="relative aspect-[4/3]">
-                      <BeforeAfter before={p.before} after={p.after} alt={p.title} interactive={false} autoPlay className="rounded-none" />
-                      <span className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1 text-xs font-display font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                        Porovnat <Maximize2 className="w-3.5 h-3.5" />
-                      </span>
+                      {/* Draggable directly — no need to open the post first */}
+                      <BeforeAfter before={p.before} after={p.after} alt={p.title} className="rounded-none" />
+                      <button
+                        type="button"
+                        onClick={() => setLightbox(p)}
+                        data-testid={`portfolio-expand-${p.id}`}
+                        aria-label="Zvětšit"
+                        className="absolute right-3 bottom-3 z-30 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1.5 text-xs font-display font-semibold shadow-soft hover:bg-white transition-colors"
+                      >
+                        Zvětšit <Maximize2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                     <div className="p-5">
                       <h3 className="font-display font-bold text-ink">{p.title}</h3>
@@ -122,7 +128,7 @@ export default function PredAPoPage() {
                         {p.work_date && <span className="inline-flex items-center gap-1 ml-2"><Calendar className="w-3.5 h-3.5" />{formatWorkDate(p.work_date)}</span>}
                       </p>
                     </div>
-                  </button>
+                  </div>
                 </BlurFade>
               ))}
             </div>

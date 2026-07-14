@@ -121,7 +121,7 @@ export default function AdminPortfolio() {
           {items.map((it) => (
             <div key={it.id} data-testid={`portfolio-${it.id}`} className="rounded-[28px] overflow-hidden bg-white border border-line group">
               <div className="aspect-[4/3] relative">
-                <BeforeAfter before={it.before} after={it.after} alt={it.title} interactive={false} autoPlay className="rounded-none"/>
+                <BeforeAfter before={it.before} after={it.after} alt={it.title} interactive={false} className="rounded-none"/>
               </div>
               <div className="p-4">
                 {editingId === it.id ? (

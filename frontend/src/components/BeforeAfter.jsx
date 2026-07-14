@@ -12,15 +12,12 @@ const Labels = () => (
 );
 
 /**
- * Before/After comparison.
+ * Before/After comparison slider.
  *
- * interactive=true  → draggable + keyboard slider (role="slider").
- * interactive=false → non-interactive preview (used inside clickable cards).
- * autoPlay=true     → the divider sweeps on its own (CSS, no interaction needed).
- *                     When interactive too, the first user interaction takes over.
+ * interactive=true (default): draggable + keyboard-operable (role="slider").
+ * interactive=false: static preview at `startAt` (used where drag isn't wanted).
  *
- * The reveal + divider position are driven by the CSS custom property --ba-pos,
- * so a single CSS keyframe animation (ba-sweep) can play it live.
+ * Reveal + divider position are driven by the CSS custom property --ba-pos.
  */
 export default function BeforeAfter({
   before,
@@ -29,14 +26,10 @@ export default function BeforeAfter({
   startAt = 55,
   className = "",
   interactive = true,
-  autoPlay = false,
 }) {
   const [pos, setPos] = useState(startAt);
-  const [manual, setManual] = useState(!autoPlay);
   const containerRef = useRef(null);
   const dragging = useRef(false);
-
-  const playing = autoPlay && !manual;
 
   const updateFromEvent = useCallback((clientX) => {
     const el = containerRef.current;
@@ -67,7 +60,6 @@ export default function BeforeAfter({
   }, [updateFromEvent, interactive]);
 
   const startDrag = (e) => {
-    setManual(true);
     dragging.current = true;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     updateFromEvent(clientX);
@@ -77,11 +69,10 @@ export default function BeforeAfter({
     let delta = 0;
     if (e.key === "ArrowLeft") delta = -2;
     else if (e.key === "ArrowRight") delta = 2;
-    else if (e.key === "Home") { setManual(true); setPos(0); e.preventDefault(); return; }
-    else if (e.key === "End") { setManual(true); setPos(100); e.preventDefault(); return; }
+    else if (e.key === "Home") { setPos(0); e.preventDefault(); return; }
+    else if (e.key === "End") { setPos(100); e.preventDefault(); return; }
     else return;
     e.preventDefault();
-    setManual(true);
     setPos((p) => Math.max(0, Math.min(100, p + delta)));
   };
 
@@ -104,9 +95,9 @@ export default function BeforeAfter({
   return (
     <div
       ref={containerRef}
-      className={`ba ${playing ? "ba-play" : ""} bg-mist ${
+      className={`ba bg-mist ${
         interactive
-          ? "cursor-ew-resize outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2"
+          ? "cursor-ew-resize outline-none focus-visible:ring-2 focus-visible:ring-blue focus-visible:ring-offset-2 touch-pan-y"
           : "pointer-events-none"
       } ${className}`}
       style={{ "--ba-pos": `${pos}%` }}
