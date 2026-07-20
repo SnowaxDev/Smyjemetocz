@@ -96,11 +96,14 @@ export const FAQ = [
   },
 ];
 
-export const TEAM = [
-  { name: "Tomáš", role: "Zakladatel & technik", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80&auto=format&fit=crop" },
-  { name: "Petr", role: "Vedoucí čety", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80&auto=format&fit=crop" },
-  { name: "Jana", role: "Koordinace zakázek", img: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&q=80&auto=format&fit=crop" },
-];
+// Skutečný provozovatel — bez vymyšlených lidí a bez cizích portrétů.
+// Fotku majitele / z reálných zakázek doplníme v admin panelu (portfolio).
+export const OWNER = {
+  name: CONTACT.ownerName,        // Dušan Macháček
+  role: "Majitel · pracuje na zakázkách osobně",
+  city: CONTACT.city,             // Dvůr Králové nad Labem
+  ico: CONTACT.ico,               // 24889229
+};
 
 export const VALUES = [
   { title: "Jednoduché objednání", desc: "Pošlete fotku nebo nám zavolejte — zbytek je na nás.", icon: "Zap" },

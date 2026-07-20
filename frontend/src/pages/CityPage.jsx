@@ -9,10 +9,12 @@ import Img from "../components/Img";
 import Seo from "../components/Seo";
 import { CITIES } from "../data/cities";
 import { SERVICES, CONTACT, waLink } from "../data/content";
+import usePortfolio from "../hooks/usePortfolio";
 
 export default function CityPage() {
   const { citySlug } = useParams();
   const city = CITIES.find((c) => c.slug === citySlug);
+  const { afterByCategory } = usePortfolio();
 
   if (!city) return <Navigate to="/" replace />;
 
@@ -77,7 +79,8 @@ export default function CityPage() {
             {SERVICES.map((s) => (
               <Link key={s.slug} to={`/sluzby#${s.slug}`} className="group block rounded-[28px] bg-white border border-line overflow-hidden hover:shadow-water hover:border-blue/30 transition-all hover:-translate-y-1">
                 <div className="aspect-[16/10] overflow-hidden">
-                  <Img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  {/* Reálná foto z portfolia dané kategorie, pokud existuje; jinak ilustrační. */}
+                  <Img src={afterByCategory(s.slug) || s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 </div>
                 <div className="p-5">
                   <h3 className="font-display text-xl font-bold text-ink">{s.title} {city.name}</h3>

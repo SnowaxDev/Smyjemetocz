@@ -12,6 +12,7 @@ import Img from "../components/Img";
 import Seo, { SITE_ORIGIN } from "../components/Seo";
 import { SERVICES, FAQ, VALUES, HOW, CONTACT, waLink } from "../data/content";
 import { CITIES } from "../data/cities";
+import usePortfolio from "../hooks/usePortfolio";
 import * as Icons from "lucide-react";
 import {
   Accordion,
@@ -78,6 +79,7 @@ const JSONLD = [
 ];
 
 export default function HomePage() {
+  const { latest, afterByCategory } = usePortfolio();
   return (
     <>
       <Seo
@@ -142,9 +144,10 @@ export default function HomePage() {
           <div className="lg:col-span-5 relative">
             <BlurFade delay={0.2} y={32}>
               <div className="relative aspect-[4/5] rounded-[40px] overflow-hidden shadow-water bg-mist">
+                {/* Reálná zakázka z portfolia, pokud existuje; jinak ilustrační foto. */}
                 <img
-                  src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop"
-                  alt="Čistý dům po vysokotlakém čištění fasády"
+                  src={latest ? latest.after : "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop"}
+                  alt={latest ? `Skutečná zakázka — ${latest.title}` : "Čistá fasáda po vysokotlakém čištění"}
                   width="1200"
                   height="1500"
                   fetchpriority="high"
@@ -214,25 +217,45 @@ export default function HomePage() {
       </section>
 
       {/* ============== BEFORE / AFTER TEASER ============== */}
+      {/* Reálná zakázka z portfolia, pokud existuje; jinak poctivě označená ilustrace. */}
       <section data-testid="homepage-before-after" className="bg-white">
         <div className="container-x py-20 md:py-28">
           <div className="max-w-2xl">
             <BlurFade>
               <span className="text-sm font-display font-semibold text-blue">PROMĚNA</span>
               <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Posuňte a uvidíte rozdíl.</h2>
-              <p className="text-slateMuted text-lg mt-4">Žádné kouzlo — jen tlaková voda a roky řemesla. Takhle to vypadá u skutečné zakázky.</p>
+              <p className="text-slateMuted text-lg mt-4">
+                {latest
+                  ? "Žádné kouzlo — jen tlaková voda a řemeslo. Skutečná zakázka z naší galerie."
+                  : "Žádné kouzlo — jen tlaková voda a řemeslo. Níže ilustrační ukázka; reálné zakázky přibývají v galerii Před / Po."}
+              </p>
             </BlurFade>
           </div>
           <BlurFade delay={0.15}>
-            <div className="mt-10 aspect-[16/10] md:aspect-[2/1]">
+            <div className="mt-10 aspect-[16/10] md:aspect-[2/1] relative">
               <BeforeAfter
-                before="https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?w=1600&q=80&auto=format"
-                after="https://images.unsplash.com/photo-1582493073538-9908935b6c41?w=1600&q=80&auto=format"
-                alt="Střecha před a po"
+                before={latest ? latest.before : "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?w=1600&q=80&auto=format"}
+                after={latest ? latest.after : "https://images.unsplash.com/photo-1582493073538-9908935b6c41?w=1600&q=80&auto=format"}
+                alt={latest ? latest.title : "Ilustrační ukázka proměny"}
                 className="rounded-[32px]"
               />
+              {!latest && (
+                <span className="absolute left-4 bottom-4 z-30 inline-flex items-center rounded-pill bg-white/90 backdrop-blur px-3 py-1 text-xs font-display font-semibold text-slateMuted shadow-soft">
+                  Ilustrační ukázka
+                </span>
+              )}
             </div>
           </BlurFade>
+          {latest && (
+            <BlurFade delay={0.2}>
+              <div className="mt-4 flex items-center justify-between flex-wrap gap-3">
+                <p className="text-sm text-slateMuted">{latest.title}{latest.location ? ` · ${latest.location}` : ""}</p>
+                <Link to="/pred-a-po" data-testid="before-after-see-all" className="inline-flex items-center gap-1 text-blue font-display font-semibold text-sm hover:gap-2 transition-all">
+                  Celá galerie <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </BlurFade>
+          )}
         </div>
       </section>
 
@@ -264,7 +287,8 @@ export default function HomePage() {
                   className="group block rounded-[32px] bg-white border border-line overflow-hidden hover:shadow-water transition-all hover:-translate-y-1"
                 >
                   <div className="aspect-[16/10] overflow-hidden">
-                    <Img src={s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    {/* Reálná foto z portfolia dané kategorie, pokud existuje; jinak ilustrační. */}
+                    <Img src={afterByCategory(s.slug) || s.image} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   </div>
                   <div className="p-6">
                     <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue/10 text-blue mb-3">
