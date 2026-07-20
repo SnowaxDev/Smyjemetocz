@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, MapPin, Sparkles, Heart, ShieldCheck, BadgeCheck, Camera } from "lucide-react";
+import { ArrowRight, MapPin, Sparkles, Heart, ShieldCheck, BadgeCheck, Camera, Users } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
@@ -17,8 +17,8 @@ export default function ONasPage() {
   return (
     <>
       <Seo
-        title="O nás — Dušan Macháček, Dvůr Králové nad Labem | smyjemeto.cz"
-        description="Za smyjemeto.cz je Dušan Macháček z Dvora Králové nad Labem. Práci odvádíme osobně, s vodou, hlavou a respektem k povrchům. Posudek a cena předem."
+        title="O nás — parta mladých kluků z Dvora Králové | smyjemeto.cz"
+        description="Parta mladých kluků kolem Dušana Macháčka z Dvora Králové nad Labem, kterou spojuje práce a smysl pro detail. Na zakázkách jsme osobně. Posudek a cena předem."
         path="/o-nas"
         breadcrumbs={[{ name: "Domů", path: "/" }, { name: "O nás", path: "/o-nas" }]}
       />
@@ -32,10 +32,10 @@ export default function ONasPage() {
             <BlurFade>
               <span className="inline-block rounded-pill bg-white border border-line px-4 py-1.5 text-xs font-display font-semibold text-blue">O NÁS</span>
               <h1 className="mt-5 font-display text-4xl sm:text-5xl lg:text-6xl font-black text-ink leading-[0.95]">
-                Malá domácí značka, <span className="text-blue">velký rozdíl na povrchu</span>.
+                Parta mladých kluků, které spojuje <span className="text-blue">práce a dokonalost</span>.
               </h1>
               <p className="mt-5 text-lg text-slateMuted max-w-xl">
-                Za smyjemeto.cz stojí <b>{OWNER.name}</b> z Dvora Králové nad Labem. Pracuju s vodou, hlavou a respektem k povrchům — a na zakázkách jsem osobně. Patříme do rodiny značek <b>SeknuTo</b> a <b>Svarujemeto</b>, se kterými řešíme řemeslo poctivě.
+                Za smyjemeto.cz stojí <b>{OWNER.name}</b> a parta mladých kluků z Dvora Králové nad Labem, kterou spojuje práce a smysl pro detail. Pracujeme s vodou, hlavou a respektem k povrchům — a na zakázkách jsme osobně. Patříme do rodiny značek <b>SeknuTo</b> a <b>Svarujemeto</b>, se kterými řešíme řemeslo poctivě.
               </p>
             </BlurFade>
           </div>
@@ -68,13 +68,13 @@ export default function ONasPage() {
       <section className="bg-mist">
         <div className="container-x py-16 md:py-20">
           <BlurFade>
-            <h2 className="font-display text-4xl md:text-5xl font-black text-ink max-w-xl">Tři věci, kterých se držím.</h2>
+            <h2 className="font-display text-4xl md:text-5xl font-black text-ink max-w-xl">Tři věci, kterých se držíme.</h2>
           </BlurFade>
           <div className="mt-10 grid md:grid-cols-3 gap-6">
             {[
-              { icon: Sparkles, title: "Detail", desc: "Dělám to, jako bych to dělal u sebe doma." },
+              { icon: Sparkles, title: "Detail", desc: "Děláme to, jako bychom to dělali u sebe doma." },
               { icon: Heart, title: "Respekt", desc: "K povrchu, k okolí, k vašemu času. Bez okukování a bez tlaku." },
-              { icon: ShieldCheck, title: "Slovo platí", desc: "Co řeknu — to platí. Včetně ceny a termínu." },
+              { icon: ShieldCheck, title: "Slovo platí", desc: "Co řekneme — to platí. Včetně ceny a termínu." },
             ].map((v, i) => (
               <BlurFade key={i} delay={i * 0.07}>
                 <div className="rounded-[32px] bg-white border border-line p-7 h-full">
@@ -91,12 +91,12 @@ export default function ONasPage() {
         <WaveDivider fill="#FFFFFF" />
       </section>
 
-      {/* Kdo to dělá — skutečný provozovatel, bez vymyšlených lidí */}
+      {/* Kdo to dělá — skutečná parta, bez vymyšlených jmen a cizích portrétů */}
       <section data-testid="about-owner" className="bg-white">
         <div className="container-x py-16 md:py-20">
           <BlurFade>
             <span className="text-sm font-display font-semibold text-blue">KDO TO DĚLÁ</span>
-            <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Jeden člověk, za kterým si stojím.</h2>
+            <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Parta, za kterou si stojíme.</h2>
           </BlurFade>
           <div className="mt-10 grid lg:grid-cols-12 gap-8 items-stretch">
             <BlurFade className="lg:col-span-5">
@@ -104,14 +104,16 @@ export default function ONasPage() {
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border border-line shadow-soft">
                   <LogoMark className="w-9 h-9" />
                 </div>
-                <p className="font-display text-2xl font-black text-ink mt-5">{OWNER.name}</p>
+                <p className="text-xs font-display font-semibold text-slateMuted uppercase mt-5">Vede to</p>
+                <p className="font-display text-2xl font-black text-ink mt-1">{OWNER.name}</p>
                 <p className="text-slateMuted mt-1">{OWNER.role}</p>
                 <div className="mt-5 space-y-2 text-sm text-slateMuted">
+                  <p className="inline-flex items-center gap-2"><Users className="w-4 h-4 text-blue" /> Parta mladých kluků z Dvora Králové</p>
                   <p className="inline-flex items-center gap-2"><MapPin className="w-4 h-4 text-blue" /> {OWNER.city}</p>
                   <p className="inline-flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-blue" /> IČO {OWNER.ico} · živnostenský rejstřík</p>
                 </div>
                 <p className="mt-auto pt-6 text-sm text-slateMuted">
-                  Žádná anonymní firma ani agentura. Domluvíte se přímo se mnou.
+                  Žádná anonymní agentura ani call centrum. Domluvíte se přímo s námi.
                 </p>
               </div>
             </BlurFade>
@@ -119,7 +121,7 @@ export default function ONasPage() {
               <div className="rounded-[32px] border border-line bg-white p-8 h-full">
                 <h3 className="font-display text-2xl font-bold text-ink">Jak to u nás vypadá doopravdy</h3>
                 <p className="text-slateMuted mt-3">
-                  Nechlubím se cizími fotkami z internetu. Všechno „před a po", co na webu vidíte, je z reálných zakázek — a přibývá tak, jak je odbavuju. Chcete vidět skutečnou práci? Koukněte do galerie.
+                  Jsme parta mladých kluků, které spojuje poctivá práce a puntičkářství — nespokojíme se s „skoro čisté". Nechlubíme se cizími fotkami z internetu: všechno „před a po", co na webu vidíte, je z našich reálných zakázek a přibývá tak, jak je odbavujeme. Chcete vidět skutečnou práci? Koukněte do galerie.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Button to="/pred-a-po">
@@ -142,9 +144,9 @@ export default function ONasPage() {
             <span className="text-sm font-display font-semibold text-blue">REGION</span>
             <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Domácí značka pro východní Čechy.</h2>
             <p className="mt-4 text-slateMuted text-lg">
-              {CONTACT.region}. Jezdím do okruhu cca <b>50 km</b> — {CITIES.slice(1, 13).map((c) => c.name).join(", ")} a desítky dalších obcí.
+              {CONTACT.region}. Jezdíme do okruhu cca <b>50 km</b> — {CITIES.slice(1, 13).map((c) => c.name).join(", ")} a desítky dalších obcí.
             </p>
-            <p className="mt-3 text-slateMuted">Žijete dál? Napište mi — dohodneme se.</p>
+            <p className="mt-3 text-slateMuted">Žijete dál? Napište nám — dohodneme se.</p>
             <Button to="/poptavka" className="mt-6">
               Posudek zdarma <ArrowRight className="w-5 h-5" />
             </Button>
