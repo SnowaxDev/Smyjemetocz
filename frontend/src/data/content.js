@@ -48,7 +48,8 @@ export const SERVICES = [
     title: "Terasy a dřevo",
     short: "Vrátíme dřevu i WPC terase přirozený vzhled — šetrně, bez poškození.",
     desc: "Citlivé čištění dřevěných teras, pergol a obkladů. Doporučíme i následnou olejovou ochranu.",
-    image: "https://images.unsplash.com/photo-1416331108676-a22ccb276e35?w=1200&q=80&auto=format&fit=crop",
+    // Free CC stock (LoremFlickr) — tag-matched na motiv. Nahradí reálná foto z portfolia.
+    image: "https://loremflickr.com/1200/800/wooden,deck/all?lock=44",
     icon: "Trees",
   },
   {
@@ -56,7 +57,8 @@ export const SERVICES = [
     title: "Příjezdové cesty",
     short: "Beton, dlažba, asfalt — odstraníme mastnotu, mech i pneumatikové stopy.",
     desc: "Vysokotlaké čištění příjezdových cest, dvorů a vjezdů. Bez chemikálií, jen voda a zkušenost.",
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&q=80&auto=format&fit=crop",
+    // Free CC stock (LoremFlickr) — tag-matched na motiv. Nahradí reálná foto z portfolia.
+    image: "https://loremflickr.com/1200/800/driveway/all?lock=55",
     icon: "Car",
   },
   {
@@ -64,7 +66,8 @@ export const SERVICES = [
     title: "Ploty a brány",
     short: "Kov, dřevo nebo PVC — opět jako z obchodu.",
     desc: "Renovace plotů, zábradlí i bran. Odstraníme zoxidovanou vrstvu a vrátíme čistotu detailům.",
-    image: "https://images.unsplash.com/photo-1599809275671-b5942cabc7a2?w=1200&q=80&auto=format&fit=crop",
+    // Free CC stock (LoremFlickr) — tag-matched na motiv. Nahradí reálná foto z portfolia.
+    image: "https://loremflickr.com/1200/800/fence,garden/all?lock=66",
     icon: "Fence",
   },
 ];
