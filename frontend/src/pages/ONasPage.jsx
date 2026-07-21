@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowRight, MapPin, Sparkles, Heart, ShieldCheck, BadgeCheck, Camera, Users } from "lucide-react";
+import { ArrowRight, MapPin, Sparkles, Heart, ShieldCheck, BadgeCheck, Users } from "lucide-react";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
 import WaveDivider from "../components/WaveDivider";
@@ -41,20 +41,13 @@ export default function ONasPage() {
           </div>
           <div className="lg:col-span-5">
             <BlurFade delay={0.15}>
-              {/* Reálná zakázka z portfolia (co nahraješ v adminu), jinak značková grafika — žádné cizí „naše" fotky. */}
               <div className="relative aspect-[4/5] rounded-[40px] overflow-hidden shadow-water bg-mist">
                 {latest ? (
-                  <>
-                    <Img src={latest.after} alt={`Skutečná zakázka — ${latest.title}`} className="w-full h-full object-cover" />
-                    <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-pill bg-white/95 backdrop-blur px-3 py-1 text-xs font-display font-semibold text-ink shadow-soft">
-                      <Camera className="w-3.5 h-3.5 text-blue" /> Skutečná zakázka
-                    </span>
-                  </>
+                  <Img src={latest.after} alt={latest.title} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 bg-gradient-to-br from-blue/10 via-white to-aqua/10">
                     <LogoMark className="w-16 h-16 opacity-70" />
                     <p className="mt-4 font-display font-bold text-ink">smyjeme to za vás</p>
-                    <p className="mt-1 text-sm text-slateMuted">Fotky reálných zakázek najdete v galerii Před&nbsp;/&nbsp;Po.</p>
                   </div>
                 )}
               </div>
@@ -96,7 +89,7 @@ export default function ONasPage() {
         <div className="container-x py-16 md:py-20">
           <BlurFade>
             <span className="text-sm font-display font-semibold text-blue">KDO TO DĚLÁ</span>
-            <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Parta, za kterou si stojíme.</h2>
+            <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Kluci, co to berou za správný konec.</h2>
           </BlurFade>
           <div className="mt-10 grid lg:grid-cols-12 gap-8 items-stretch">
             <BlurFade className="lg:col-span-5">
@@ -104,24 +97,20 @@ export default function ONasPage() {
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white border border-line shadow-soft">
                   <LogoMark className="w-9 h-9" />
                 </div>
-                <p className="text-xs font-display font-semibold text-slateMuted uppercase mt-5">Vede to</p>
-                <p className="font-display text-2xl font-black text-ink mt-1">{OWNER.name}</p>
+                <p className="font-display text-2xl font-black text-ink mt-5">{OWNER.name}</p>
                 <p className="text-slateMuted mt-1">{OWNER.role}</p>
                 <div className="mt-5 space-y-2 text-sm text-slateMuted">
                   <p className="inline-flex items-center gap-2"><Users className="w-4 h-4 text-blue" /> Parta mladých kluků z Dvora Králové</p>
                   <p className="inline-flex items-center gap-2"><MapPin className="w-4 h-4 text-blue" /> {OWNER.city}</p>
-                  <p className="inline-flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-blue" /> IČO {OWNER.ico} · živnostenský rejstřík</p>
+                  <p className="inline-flex items-center gap-2"><BadgeCheck className="w-4 h-4 text-blue" /> IČO {OWNER.ico}</p>
                 </div>
-                <p className="mt-auto pt-6 text-sm text-slateMuted">
-                  Žádná anonymní agentura ani call centrum. Domluvíte se přímo s námi.
-                </p>
               </div>
             </BlurFade>
             <BlurFade delay={0.1} className="lg:col-span-7">
               <div className="rounded-[32px] border border-line bg-white p-8 h-full">
-                <h3 className="font-display text-2xl font-bold text-ink">Jak to u nás vypadá doopravdy</h3>
+                <h3 className="font-display text-2xl font-bold text-ink">Jak to u nás chodí</h3>
                 <p className="text-slateMuted mt-3">
-                  Jsme parta mladých kluků, které spojuje poctivá práce a puntičkářství — nespokojíme se s „skoro čisté". Nechlubíme se cizími fotkami z internetu: všechno „před a po", co na webu vidíte, je z našich reálných zakázek a přibývá tak, jak je odbavujeme. Chcete vidět skutečnou práci? Koukněte do galerie.
+                  Přijedeme, mrkneme na to s vámi, řekneme cenu a pustíme se do toho. Baví nás ten moment, kdy se povrch vrátí do formy — a stejně tak nás štve, když je něco jen „skoro". Proto to děláme do konce a uklidíme po sobě. Jak vypadá naše práce, nejlíp uvidíte v galerii.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <Button to="/pred-a-po">

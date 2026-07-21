@@ -59,7 +59,7 @@ export default function PredAPoPage() {
               Posuňte. Uvidíte <span className="text-blue">rozdíl</span>.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
-              Skutečné zakázky. Bez retuše. Přejeďte posuvníkem přímo v náhledu a uvidíte rozdíl.
+              Přejeďte posuvníkem přímo v náhledu a uvidíte, co dokáže tlaková voda a kus řemesla.
             </p>
           </BlurFade>
         </div>

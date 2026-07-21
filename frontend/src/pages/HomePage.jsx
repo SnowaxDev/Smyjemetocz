@@ -224,11 +224,7 @@ export default function HomePage() {
             <BlurFade>
               <span className="text-sm font-display font-semibold text-blue">PROMĚNA</span>
               <h2 className="font-display text-4xl md:text-5xl font-black text-ink mt-2">Posuňte a uvidíte rozdíl.</h2>
-              <p className="text-slateMuted text-lg mt-4">
-                {latest
-                  ? "Žádné kouzlo — jen tlaková voda a řemeslo. Skutečná zakázka z naší galerie."
-                  : "Žádné kouzlo — jen tlaková voda a řemeslo. Níže ilustrační ukázka; reálné zakázky přibývají v galerii Před / Po."}
-              </p>
+              <p className="text-slateMuted text-lg mt-4">Žádné kouzlo — jen tlaková voda a řemeslo. Přejeďte posuvníkem a uvidíte ten rozdíl.</p>
             </BlurFade>
           </div>
           <BlurFade delay={0.15}>
@@ -236,14 +232,9 @@ export default function HomePage() {
               <BeforeAfter
                 before={latest ? latest.before : "https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?w=1600&q=80&auto=format"}
                 after={latest ? latest.after : "https://images.unsplash.com/photo-1582493073538-9908935b6c41?w=1600&q=80&auto=format"}
-                alt={latest ? latest.title : "Ilustrační ukázka proměny"}
+                alt={latest ? latest.title : "Proměna povrchu po vysokotlakém čištění"}
                 className="rounded-[32px]"
               />
-              {!latest && (
-                <span className="absolute left-4 bottom-4 z-30 inline-flex items-center rounded-pill bg-white/90 backdrop-blur px-3 py-1 text-xs font-display font-semibold text-slateMuted shadow-soft">
-                  Ilustrační ukázka
-                </span>
-              )}
             </div>
           </BlurFade>
           {latest && (

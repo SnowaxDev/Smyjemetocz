@@ -335,6 +335,25 @@ class TestAdminLeadManagement:
         assert r.status_code == 200
         assert len(r.json()["daily"]) == 90
 
+    def test_stats_days_out_of_range_422(self, client, admin_token):
+        # days is bounded 7..365
+        assert client.get("/api/admin/leads/stats", params={"days": 5}, headers=auth(admin_token)).status_code == 422
+        assert client.get("/api/admin/leads/stats", params={"days": 400}, headers=auth(admin_token)).status_code == 422
+
+    def test_get_single_lead_ok(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420700111222", name="Detail Test")).json()["id"]
+        r = client.get(f"/api/admin/leads/{lead_id}", headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        assert r.json()["id"] == lead_id and r.json()["name"] == "Detail Test"
+
+    def test_get_single_lead_requires_auth(self, client):
+        assert client.get("/api/admin/leads/anything").status_code == 401
+
+    def test_update_empty_body_400(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420700333444")).json()["id"]
+        r = client.patch(f"/api/admin/leads/{lead_id}", json={}, headers=auth(admin_token))
+        assert r.status_code == 400
+
 
 # ============================================================
 #  OWNER SIDE — portfolio (before/after gallery)
