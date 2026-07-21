@@ -144,10 +144,10 @@ export default function HomePage() {
           <div className="lg:col-span-5 relative">
             <BlurFade delay={0.2} y={32}>
               <div className="relative aspect-[4/5] rounded-[40px] overflow-hidden shadow-water bg-mist">
-                {/* Reálná zakázka z portfolia, pokud existuje; jinak ilustrační foto. */}
+                {/* Reálná zakázka z portfolia, pokud existuje; jinak naše skutečná foto (čištění střechy). */}
                 <img
-                  src={latest ? latest.after : "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop"}
-                  alt={latest ? `Skutečná zakázka — ${latest.title}` : "Čistá fasáda po vysokotlakém čištění"}
+                  src={latest ? latest.after : "/fotky/strecha.jpg"}
+                  alt={latest ? `Skutečná zakázka — ${latest.title}` : "Skutečná zakázka — z poloviny vyčištěná střecha"}
                   width="1200"
                   height="1500"
                   fetchpriority="high"

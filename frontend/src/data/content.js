@@ -24,7 +24,7 @@ export const SERVICES = [
     title: "Fasády",
     short: "Vrátíme fasádě její původní barvu — bez chemie, jen tlaková voda a zkušenost.",
     desc: "Profesionální čištění fasád rodinných domů, bytových domů i komerčních objektů. Odstraníme řasy, mech, prach i městské nečistoty.",
-    image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80&auto=format&fit=crop",
+    image: "/fotky/fasada.jpg",  // reálná zakázka
     icon: "Home",
   },
   {
@@ -40,7 +40,7 @@ export const SERVICES = [
     title: "Střechy",
     short: "Bezpečné čištění střešní krytiny od mechů, lišejníků a usazenin.",
     desc: "Šetrné odstranění organického porostu. Volitelně impregnace pro dlouhodobou ochranu.",
-    image: "https://images.unsplash.com/photo-1632759145351-1d592919f522?w=1200&q=80&auto=format&fit=crop",
+    image: "/fotky/strecha.jpg",  // reálná zakázka — polovina střechy vyčištěná
     icon: "Cloud",
   },
   {
