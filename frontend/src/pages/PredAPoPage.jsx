@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { ArrowRight, X, Maximize2, Calendar, ImageOff } from "lucide-react";
+import { ArrowRight, X, Maximize2, Calendar, ImageOff, Images } from "lucide-react";
 import BeforeAfter from "../components/BeforeAfter";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
@@ -22,6 +22,7 @@ const formatWorkDate = (iso) => {
 export default function PredAPoPage() {
   const [filter, setFilter] = useState("all");
   const [lightbox, setLightbox] = useState(null);
+  const [photoView, setPhotoView] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -111,6 +112,11 @@ export default function PredAPoPage() {
                     <div className="relative aspect-[4/3]">
                       {/* Draggable directly — no need to open the post first */}
                       <BeforeAfter before={p.before} after={p.after} alt={p.title} className="rounded-none" />
+                      {p.photos?.length > 0 && (
+                        <span className="absolute left-3 bottom-3 z-30 inline-flex items-center gap-1.5 rounded-pill bg-ink/70 backdrop-blur text-white px-2.5 py-1 text-xs font-display font-semibold">
+                          <Images className="w-3.5 h-3.5" /> {p.photos.length + 2}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => setLightbox(p)}
@@ -174,8 +180,52 @@ export default function PredAPoPage() {
                 {lightbox.description && (
                   <p className="mt-2 text-mist/90 max-w-2xl whitespace-pre-wrap">{lightbox.description}</p>
                 )}
+                {lightbox.photos?.length > 0 && (
+                  <div className="mt-5">
+                    <p className="text-mist/70 text-sm font-display font-semibold mb-2">Další fotky ze zakázky</p>
+                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      {lightbox.photos.map((src, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setPhotoView(src)}
+                          data-testid={`gallery-thumb-${i}`}
+                          className="aspect-square rounded-xl overflow-hidden border border-white/15 hover:border-white/70 transition-colors"
+                        >
+                          <img src={src} alt={`${lightbox.title} — foto ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Single-photo fullscreen viewer (opens above the lightbox) */}
+      <AnimatePresence>
+        {photoView && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] bg-ink/95 backdrop-blur p-4 md:p-10 flex items-center justify-center"
+            onClick={() => setPhotoView(null)}
+            data-testid="gallery-photo-viewer"
+          >
+            <button
+              onClick={() => setPhotoView(null)}
+              aria-label="Zavřít"
+              className="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-white text-ink flex items-center justify-center shadow-soft"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <motion.img
+              initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
+              src={photoView} alt="Foto ze zakázky"
+              className="max-w-full max-h-full rounded-2xl object-contain"
+              onClick={(e) => e.stopPropagation()}
+            />
           </motion.div>
         )}
       </AnimatePresence>

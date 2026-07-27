@@ -150,6 +150,24 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_FILL_MS = 2500              # forms filled faster than this are almost certainly bots
 MAX_PHOTO_BYTES = 4_500_000     # per-photo cap (base64 chars)
 MAX_PHOTOS_TOTAL_BYTES = 12_000_000  # keep the whole document well under Mongo's 16MB BSON limit
+MAX_PORTFOLIO_GALLERY = 12      # extra photos per portfolio item (beyond before/after)
+
+
+def cap_base64_photos(photos, *, reserved=0, max_count=MAX_PORTFOLIO_GALLERY,
+                      per=MAX_PHOTO_BYTES, total=MAX_PHOTOS_TOTAL_BYTES):
+    """Keep a list of base64 data-URI photos within per-photo and total byte
+    budgets (so the Mongo document stays under the 16MB BSON limit). `reserved`
+    is bytes already spent by other images on the same document (before/after)."""
+    out, running = [], reserved
+    for p in (photos or [])[:max_count]:
+        if not (isinstance(p, str) and len(p) < per):
+            continue
+        if running + len(p) > total:
+            break
+        out.append(p)
+        running += len(p)
+    return out
+
 
 ServiceLiteral = Literal['fasada', 'dlazba', 'strecha', 'terasa', 'cesta', 'ploty', 'jine']
 LeadStatus = Literal['new', 'contacted', 'scheduled', 'done', 'archived', 'rejected']
@@ -279,6 +297,7 @@ class PortfolioItemCreate(BaseModel):
     category: ServiceLiteral
     before: str  # base64 data URI
     after: str   # base64 data URI
+    photos: List[str] = Field(default_factory=list)  # další fotky ze zakázky (galerie)
     description: Optional[str] = Field(default=None, max_length=2000)  # postup práce / popis
     work_date: Optional[str] = None  # datum realizace, ISO date YYYY-MM-DD
 
@@ -290,6 +309,7 @@ class PortfolioItem(BaseModel):
     category: str
     before: str
     after: str
+    photos: List[str] = Field(default_factory=list)
     description: Optional[str] = None
     work_date: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -299,6 +319,7 @@ class PortfolioItemUpdate(BaseModel):
     title: Optional[str] = Field(default=None, min_length=1, max_length=120)
     location: Optional[str] = Field(default=None, min_length=1, max_length=120)
     category: Optional[ServiceLiteral] = None
+    photos: Optional[List[str]] = None
     description: Optional[str] = Field(default=None, max_length=2000)
     work_date: Optional[str] = None
 
@@ -764,7 +785,10 @@ async def admin_delete_lead(lead_id: str, admin=Depends(require_admin)):
 # ============== Admin routes (portfolio) ==============
 @api_router.post("/admin/portfolio", response_model=PortfolioItem)
 async def admin_create_portfolio(payload: PortfolioItemCreate, admin=Depends(require_admin)):
-    item = PortfolioItem(**payload.model_dump())
+    data = payload.model_dump()
+    reserved = len(data.get("before") or "") + len(data.get("after") or "")
+    data["photos"] = cap_base64_photos(data.get("photos"), reserved=reserved)
+    item = PortfolioItem(**data)
     doc = item.model_dump()
     doc["created_at"] = doc["created_at"].isoformat()
     await db.portfolio.insert_one(doc)
@@ -776,6 +800,10 @@ async def admin_update_portfolio(item_id: str, payload: PortfolioItemUpdate, adm
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update:
         raise HTTPException(status_code=400, detail="Žádná změna.")
+    if "photos" in update:
+        existing = await db.portfolio.find_one({"id": item_id}, {"before": 1, "after": 1, "_id": 0}) or {}
+        reserved = len(existing.get("before") or "") + len(existing.get("after") or "")
+        update["photos"] = cap_base64_photos(update["photos"], reserved=reserved)
     result = await db.portfolio.update_one({"id": item_id}, {"$set": update})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Záznam nenalezen.")

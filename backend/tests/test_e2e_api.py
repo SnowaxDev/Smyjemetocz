@@ -445,6 +445,51 @@ class TestAdminPortfolio:
                         "category": "spaceship", "before": "a", "after": "b"}, headers=auth(admin_token))
         assert r.status_code == 422
 
+    def test_create_with_gallery_photos(self, client, admin_token):
+        gallery = ["data:image/jpeg;base64,R0lG", "data:image/jpeg;base64,SGVsbG8="]
+        r = client.post("/api/admin/portfolio", json={
+            "title": "Terasa", "location": "Jičín", "category": "terasa",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+            "photos": gallery,
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        assert r.json()["photos"] == gallery
+        pub = next(i for i in client.get("/api/portfolio").json() if i["id"] == r.json()["id"])
+        assert pub["photos"] == gallery
+
+    def test_create_without_gallery_defaults_empty(self, client, admin_token):
+        r = client.post("/api/admin/portfolio", json={
+            "title": "Bez galerie", "location": "Hořice", "category": "fasada",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200
+        assert r.json()["photos"] == []
+
+    def test_update_gallery_photos(self, client, admin_token):
+        created = client.post("/api/admin/portfolio", json={
+            "title": "Cesta", "location": "Vrchlabí", "category": "cesta",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+        }, headers=auth(admin_token)).json()
+        assert created["photos"] == []
+        new = ["data:image/jpeg;base64,Zm9v", "data:image/jpeg;base64,YmFy"]
+        r = client.patch(f"/api/admin/portfolio/{created['id']}", json={"photos": new}, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        assert r.json()["photos"] == new
+        # clearing works too
+        r2 = client.patch(f"/api/admin/portfolio/{created['id']}", json={"photos": []}, headers=auth(admin_token))
+        assert r2.status_code == 200 and r2.json()["photos"] == []
+
+    def test_gallery_drops_oversized_photo(self, client, admin_token):
+        big = "x" * 4_600_000  # over MAX_PHOTO_BYTES
+        ok = "data:image/jpeg;base64,b2s="
+        r = client.post("/api/admin/portfolio", json={
+            "title": "Velká", "location": "Semily", "category": "strecha",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+            "photos": [ok, big],
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        assert r.json()["photos"] == [ok]  # oversized one dropped
+
 
 # ============================================================
 #  Security — token handling, CORS
