@@ -1,7 +1,7 @@
 export const CONTACT = {
-  phone: "+420 702 819 973",
-  phoneLink: "tel:+420702819973",
-  whatsappNumber: "420702819973",
+  phone: "+420 730 588 372",
+  phoneLink: "tel:+420730588372",
+  whatsappNumber: "420730588372",
   whatsappText: "Dobrý den, mám zájem o posudek zdarma.",
   email: "info@smyjemeto.cz",
   region: "Dvůr Králové nad Labem a okolí (~50 km)",

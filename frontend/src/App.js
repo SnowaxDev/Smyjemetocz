@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
 import SluzbyPage from "./pages/SluzbyPage";
 import PredAPoPage from "./pages/PredAPoPage";
+import RealizacePage from "./pages/RealizacePage";
 import PoptavkaPage from "./pages/PoptavkaPage";
 import ONasPage from "./pages/ONasPage";
 import KontaktPage from "./pages/KontaktPage";
@@ -50,6 +51,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/sluzby" element={<SluzbyPage />} />
               <Route path="/pred-a-po" element={<PredAPoPage />} />
+              <Route path="/pred-a-po/:id" element={<RealizacePage />} />
               <Route path="/poptavka" element={<PoptavkaPage />} />
               <Route path="/o-nas" element={<ONasPage />} />
               <Route path="/kontakt" element={<KontaktPage />} />

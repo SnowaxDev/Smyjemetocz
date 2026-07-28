@@ -490,6 +490,21 @@ class TestAdminPortfolio:
         assert r.status_code == 200, r.text
         assert r.json()["photos"] == [ok]  # oversized one dropped
 
+    def test_public_single_item_ok(self, client, admin_token):
+        created = client.post("/api/admin/portfolio", json={
+            "title": "Detail zakázky", "location": "Nová Paka", "category": "dlazba",
+            "before": "data:image/jpeg;base64,QQ==", "after": "data:image/jpeg;base64,Qg==",
+            "photos": ["data:image/jpeg;base64,Zm90bw=="],
+        }, headers=auth(admin_token)).json()
+        r = client.get(f"/api/portfolio/{created['id']}")  # public, no auth
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["id"] == created["id"] and body["title"] == "Detail zakázky"
+        assert body["photos"] == ["data:image/jpeg;base64,Zm90bw=="]
+
+    def test_public_single_item_404(self, client):
+        assert client.get("/api/portfolio/does-not-exist").status_code == 404
+
 
 # ============================================================
 #  Security — token handling, CORS

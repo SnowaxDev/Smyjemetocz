@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { ArrowRight, X, Maximize2, Calendar, ImageOff, Images } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Calendar, ImageOff, Images } from "lucide-react";
 import BeforeAfter from "../components/BeforeAfter";
 import Bubbles from "../components/Bubbles";
 import BlurFade from "../components/BlurFade";
@@ -7,7 +8,6 @@ import WaveDivider from "../components/WaveDivider";
 import Button from "../components/Button";
 import Seo from "../components/Seo";
 import { SERVICES } from "../data/content";
-import { AnimatePresence, motion } from "framer-motion";
 import api from "../lib/api";
 
 const FILTERS = [{ slug: "all", title: "Vše" }, ...SERVICES.map(s => ({ slug: s.slug, title: s.title }))];
@@ -21,8 +21,6 @@ const formatWorkDate = (iso) => {
 
 export default function PredAPoPage() {
   const [filter, setFilter] = useState("all");
-  const [lightbox, setLightbox] = useState(null);
-  const [photoView, setPhotoView] = useState(null);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -60,7 +58,7 @@ export default function PredAPoPage() {
               Posuňte. Uvidíte <span className="text-blue">rozdíl</span>.
             </h1>
             <p className="mt-5 text-lg text-slateMuted max-w-2xl mx-auto">
-              Přejeďte posuvníkem přímo v náhledu a uvidíte, co dokáže tlaková voda a kus řemesla.
+              Přejeďte posuvníkem přímo v náhledu — nebo otevřete zakázku a projděte si všechny fotky.
             </p>
           </BlurFade>
         </div>
@@ -117,18 +115,19 @@ export default function PredAPoPage() {
                           <Images className="w-3.5 h-3.5" /> {p.photos.length + 2}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setLightbox(p)}
-                        data-testid={`portfolio-expand-${p.id}`}
-                        aria-label="Zvětšit"
+                      <Link
+                        to={`/pred-a-po/${p.id}`}
+                        data-testid={`portfolio-open-${p.id}`}
+                        aria-label={`Zobrazit zakázku ${p.title}`}
                         className="absolute right-3 bottom-3 z-30 inline-flex items-center gap-1.5 rounded-pill bg-white/90 backdrop-blur text-ink px-3 py-1.5 text-xs font-display font-semibold shadow-soft hover:bg-white transition-colors"
                       >
-                        Zvětšit <Maximize2 className="w-3.5 h-3.5" />
-                      </button>
+                        Zobrazit <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
                     <div className="p-5">
-                      <h3 className="font-display font-bold text-ink">{p.title}</h3>
+                      <Link to={`/pred-a-po/${p.id}`} className="font-display font-bold text-ink hover:text-blue transition-colors">
+                        {p.title}
+                      </Link>
                       <p className="text-sm text-slateMuted">
                         {p.location}
                         {p.work_date && <span className="inline-flex items-center gap-1 ml-2"><Calendar className="w-3.5 h-3.5" />{formatWorkDate(p.work_date)}</span>}
@@ -141,94 +140,6 @@ export default function PredAPoPage() {
           )}
         </div>
       </section>
-
-      {/* Lightbox */}
-      <AnimatePresence>
-        {lightbox && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-ink/90 backdrop-blur p-4 md:p-10 flex items-center justify-center"
-            onClick={() => setLightbox(null)}
-            data-testid="portfolio-lightbox"
-          >
-            <motion.div
-              initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95 }}
-              className="relative w-full max-w-5xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                onClick={() => setLightbox(null)}
-                aria-label="Zavřít"
-                data-testid="lightbox-close"
-                className="absolute -top-4 -right-4 md:top-4 md:right-4 z-30 w-11 h-11 rounded-full bg-white text-ink flex items-center justify-center shadow-soft"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <div className="aspect-[16/10]">
-                <BeforeAfter before={lightbox.before} after={lightbox.after} alt={lightbox.title} className="rounded-[24px]" />
-              </div>
-              <div className="mt-4 text-white">
-                <h3 className="font-display text-2xl font-bold">{lightbox.title}</h3>
-                <p className="text-mist/70">
-                  {lightbox.location}
-                  {lightbox.work_date && (
-                    <span className="inline-flex items-center gap-1 ml-2">
-                      <Calendar className="w-3.5 h-3.5" />{formatWorkDate(lightbox.work_date)}
-                    </span>
-                  )}
-                </p>
-                {lightbox.description && (
-                  <p className="mt-2 text-mist/90 max-w-2xl whitespace-pre-wrap">{lightbox.description}</p>
-                )}
-                {lightbox.photos?.length > 0 && (
-                  <div className="mt-5">
-                    <p className="text-mist/70 text-sm font-display font-semibold mb-2">Další fotky ze zakázky</p>
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                      {lightbox.photos.map((src, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setPhotoView(src)}
-                          data-testid={`gallery-thumb-${i}`}
-                          className="aspect-square rounded-xl overflow-hidden border border-white/15 hover:border-white/70 transition-colors"
-                        >
-                          <img src={src} alt={`${lightbox.title} — foto ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Single-photo fullscreen viewer (opens above the lightbox) */}
-      <AnimatePresence>
-        {photoView && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] bg-ink/95 backdrop-blur p-4 md:p-10 flex items-center justify-center"
-            onClick={() => setPhotoView(null)}
-            data-testid="gallery-photo-viewer"
-          >
-            <button
-              onClick={() => setPhotoView(null)}
-              aria-label="Zavřít"
-              className="absolute top-4 right-4 z-30 w-11 h-11 rounded-full bg-white text-ink flex items-center justify-center shadow-soft"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <motion.img
-              initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
-              src={photoView} alt="Foto ze zakázky"
-              className="max-w-full max-h-full rounded-2xl object-contain"
-              onClick={(e) => e.stopPropagation()}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* CTA */}
       <section className="bg-mist">

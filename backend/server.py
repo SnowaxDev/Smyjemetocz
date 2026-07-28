@@ -40,7 +40,7 @@ resend.api_key = RESEND_API_KEY
 # Brand / contact details used in customer e-mails.
 BRAND_NAME = "smyjemeto.cz"
 BRAND_REGION = os.environ.get('BRAND_REGION', 'Dvůr Králové nad Labem a okolí (~50 km)')
-BUSINESS_PHONE = os.environ.get('BUSINESS_PHONE', '+420 702 819 973')
+BUSINESS_PHONE = os.environ.get('BUSINESS_PHONE', '+420 730 588 372')
 BUSINESS_ICO = os.environ.get('BUSINESS_ICO', '24889229')
 
 JWT_SECRET = os.environ['JWT_SECRET']
@@ -624,6 +624,15 @@ async def public_portfolio():
     """Public portfolio list (admin-uploaded before/after items)."""
     items = await db.portfolio.find({}, {"_id": 0}).sort("created_at", -1).to_list(200)
     return items
+
+
+@api_router.get("/portfolio/{item_id}")
+async def public_portfolio_item(item_id: str):
+    """Public single portfolio item — powers the per-job detail page."""
+    doc = await db.portfolio.find_one({"id": item_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Zakázka nenalezena.")
+    return doc
 
 
 # ============== Auth routes ==============

@@ -28,7 +28,7 @@ export default function GdprPage() {
               Provozovatelem webu <b>smyjemeto.cz</b> je <b>Dušan Macháček</b>,
               IČO: <b>24889229</b>, se sídlem Fibichova 1294, 544 01 Dvůr Králové nad Labem
               (kontakt: <a href="mailto:info@smyjemeto.cz" className="text-blue">info@smyjemeto.cz</a>,
-              tel. <a href="tel:+420702819973" className="text-blue">+420 702 819 973</a>).
+              tel. <a href="tel:+420730588372" className="text-blue">+420 730 588 372</a>).
             </p>
           </Section>
 
