@@ -388,6 +388,19 @@ class ClientBookingCreate(BaseModel):
     message: Optional[str] = Field(default=None, max_length=2000)
 
 
+class ComposeEmail(BaseModel):
+    """Custom e-mail to a customer, with optional CTA + review buttons."""
+    subject: str = Field(..., min_length=1, max_length=200)
+    message: str = Field(..., min_length=1, max_length=8000)
+    cta_label: Optional[str] = Field(default=None, max_length=60)
+    cta_url: Optional[str] = Field(default=None, max_length=500)
+    review_google: Optional[str] = Field(default=None, max_length=500)
+    review_seznam: Optional[str] = Field(default=None, max_length=500)
+    set_status: Optional[LeadStatus] = None
+    to_override: Optional[str] = None  # send a test copy here instead of the customer
+    preview: bool = False              # true → return html, don't send
+
+
 class LoginRequest(BaseModel):
     email: str
     password: str
@@ -560,6 +573,45 @@ def render_confirmation_html(lead: Lead) -> str:
         + f'<tr><td style="padding:0 16px 14px"><table style="width:100%">{rows_html}</table></td></tr></table>'
         + (_email_button(f"tel:{re.sub(r'[^0-9+]', '', BUSINESS_PHONE)}", f"Zavolat {BUSINESS_PHONE}") if BUSINESS_PHONE else "")
         + '<p style="margin:14px 0 0;color:#5D7488;font-size:13px">Potřebujete něco upřesnit? Stačí odpovědět na tento e-mail — dorazí přímo k nám.</p>'
+        + '</div>'
+        + _brand_footer()
+    )
+    return _email_shell(inner)
+
+
+def render_compose_html(lead: dict, subject: str, message: str, cta_label=None, cta_url=None,
+                        review_google=None, review_seznam=None) -> str:
+    """Branded custom e-mail: free-text body + optional CTA and review buttons."""
+    safe_name = html.escape(lead.get("name") or "")
+    body_html = html.escape(message).replace("\n", "<br>")
+    buttons = ""
+    if cta_label and cta_url:
+        buttons += _email_button(cta_url, cta_label)
+    if review_google:
+        buttons += _email_button(review_google, "★ Ohodnotit na Googlu")
+    if review_seznam:
+        buttons += _email_button(review_seznam, "★ Ohodnotit na Seznamu")
+    label = SERVICE_LABELS.get(lead.get("service"), lead.get("service") or "")
+    info_rows = [("Služba", label)]
+    place = ", ".join([x for x in [lead.get("city"), lead.get("address")] if x])
+    if place:
+        info_rows.append(("Místo", place))
+    rows_html = "".join(
+        f'<tr><td style="padding:5px 0;color:#5D7488;font-size:13px;width:150px">{html.escape(k)}</td>'
+        f'<td style="padding:5px 0;color:#0A1F33;font-size:14px;font-weight:600">{html.escape(str(v))}</td></tr>'
+        for k, v in info_rows if v
+    )
+    info = (
+        '<table style="width:100%;border-collapse:collapse;background:#F3F7FA;border-radius:14px;margin-top:16px">'
+        '<tr><td style="padding:12px 16px 2px"><b style="font-family:Montserrat,Arial,sans-serif;font-size:12px;color:#0099DB;letter-spacing:.4px">ZAKÁZKA</b></td></tr>'
+        f'<tr><td style="padding:0 16px 12px"><table style="width:100%">{rows_html}</table></td></tr></table>'
+    ) if rows_html else ""
+    inner = (
+        _brand_header(subject)
+        + '<div style="padding:24px 28px;color:#0A1F33">'
+        + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
+        + f'<p style="margin:0 0 8px;line-height:1.6">{body_html}</p>'
+        + buttons + info
         + '</div>'
         + _brand_footer()
     )
@@ -928,6 +980,49 @@ async def admin_delete_lead(lead_id: str, admin=Depends(require_admin)):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
     return {"deleted": True}
+
+
+@api_router.post("/admin/leads/{lead_id}/email")
+async def admin_send_lead_email(lead_id: str, payload: ComposeEmail, admin=Depends(require_admin)):
+    """Compose + send a branded e-mail to the customer.
+    preview=true → just return the HTML; to_override → send a [TEST] copy;
+    set_status → move the lead (only on a real send, not a test)."""
+    lead = await db.leads.find_one({"id": lead_id}, {"_id": 0})
+    if not lead:
+        raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
+
+    html_out = render_compose_html(
+        lead, payload.subject, payload.message, payload.cta_label, payload.cta_url,
+        payload.review_google, payload.review_seznam,
+    )
+    if payload.preview:
+        return {"html": html_out}
+
+    is_test = bool(payload.to_override)
+    to = payload.to_override if is_test else lead.get("email")
+    if not to:
+        raise HTTPException(status_code=400, detail="Klient nemá e-mail.")
+
+    subject = f"[TEST] {payload.subject}" if is_test else payload.subject
+    ok = False
+    if RESEND_API_KEY:
+        try:
+            await asyncio.to_thread(resend.Emails.send, {
+                "from": SENDER_EMAIL, "to": [to], "reply_to": BUSINESS_EMAIL,
+                "subject": subject, "html": html_out,
+            })
+            ok = True
+        except Exception as e:
+            logger.error(f"resend compose email failed: {e}")
+
+    if not is_test:
+        await log_email(lead_id, "custom", ok)
+        if payload.set_status and payload.set_status != lead.get("status"):
+            await db.leads.update_one(
+                {"id": lead_id},
+                {"$set": {"status": payload.set_status, "updated_at": datetime.now(timezone.utc).isoformat()}},
+            )
+    return {"ok": ok, "test": is_test, "sent_to": to, "configured": bool(RESEND_API_KEY)}
 
 
 # ============== Admin routes (portfolio) ==============

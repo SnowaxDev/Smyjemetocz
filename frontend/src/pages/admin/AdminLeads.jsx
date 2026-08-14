@@ -6,6 +6,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../../components/ui/select";
 import { toast, Toaster } from "sonner";
+import EmailComposer from "./EmailComposer";
 
 const STATUS_OPTS = [
   { value: "all", label: "Vše" },
@@ -300,6 +301,7 @@ function leadToForm(lead) {
 function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
   const [f, setF] = useState(() => leadToForm(lead));
   const [saving, setSaving] = useState(false);
+  const [emailing, setEmailing] = useState(false);
   const set = (patch) => setF((s) => ({ ...s, ...patch }));
   useEffect(() => { setF(leadToForm(lead)); }, [lead]);
 
@@ -415,11 +417,18 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
             className="inline-flex items-center gap-2 rounded-pill bg-blue text-white px-5 py-2.5 font-display font-semibold shadow-water hover:bg-ink disabled:opacity-60 transition-colors">
             <Save className="w-4 h-4" /> {saving ? "Ukládám…" : "Uložit"}
           </button>
+          <button data-testid="drawer-email" onClick={() => setEmailing(true)}
+            className="inline-flex items-center gap-2 rounded-pill bg-white border border-line text-ink px-5 py-2.5 font-display font-semibold hover:bg-mist transition-colors">
+            <Mail className="w-4 h-4" /> Poslat e-mail
+          </button>
           <button data-testid="drawer-delete" onClick={del} className="inline-flex items-center gap-2 rounded-pill bg-white border border-line text-red-600 px-5 py-2.5 font-display font-semibold hover:bg-red-50 transition-colors">
             <Trash2 className="w-4 h-4" /> Smazat
           </button>
         </div>
       </div>
+
+      {emailing && <EmailComposer lead={lead} onClose={() => setEmailing(false)}
+        onSent={async () => { try { const r = await api.get(`/admin/leads/${lead.id}`); onSaved(r.data); } catch { /* ignore */ } }} />}
     </Drawer>
   );
 }

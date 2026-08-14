@@ -613,6 +613,61 @@ class TestAdminClients:
 
 
 # ============================================================
+#  OWNER SIDE — compose e-mail to customer
+# ============================================================
+class TestComposeEmail:
+    def test_preview_returns_html_without_sending(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420781000001", name="Náhled")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/email", json={
+            "subject": "Termín potvrzen", "message": "Přijedeme v úterý.", "preview": True,
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        html = r.json()["html"]
+        assert "Termín potvrzen" in html and "Přijedeme v úterý." in html
+        # a lead that only got a preview has no logged e-mail
+        lead = client.get(f"/api/admin/leads/{lid}", headers=auth(admin_token)).json()
+        assert not any(e["kind"] == "custom" for e in lead.get("email_log", []))
+
+    def test_preview_includes_review_buttons(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420781000002")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/email", json={
+            "subject": "Hotovo", "message": "Děkujeme!", "review_google": "https://g.page/r/xyz", "preview": True,
+        }, headers=auth(admin_token)).json()
+        assert "Ohodnotit na Googlu" in r["html"] and "g.page/r/xyz" in r["html"]
+
+    def test_email_requires_auth(self, client):
+        assert client.post("/api/admin/leads/x/email", json={"subject": "a", "message": "b"}).status_code == 401
+
+    def test_email_missing_lead_404(self, client, admin_token):
+        r = client.post("/api/admin/leads/nope/email", json={"subject": "a", "message": "b"}, headers=auth(admin_token))
+        assert r.status_code == 404
+
+    def test_email_no_recipient_400(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420781000003", email="")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/email", json={"subject": "a", "message": "b"}, headers=auth(admin_token))
+        assert r.status_code == 400  # lead has no e-mail and no to_override
+
+    def test_real_send_logs_and_moves_status(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420781000004", email="klient@x.cz")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/email", json={
+            "subject": "Ozýváme se", "message": "Dobrý den.", "set_status": "contacted",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200 and r.json()["test"] is False
+        lead = client.get(f"/api/admin/leads/{lid}", headers=auth(admin_token)).json()
+        assert lead["status"] == "contacted"
+        assert any(e["kind"] == "custom" for e in lead["email_log"])
+
+    def test_test_copy_does_not_change_status(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420781000005", email="klient@x.cz")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/email", json={
+            "subject": "Test", "message": "x", "set_status": "done", "to_override": "me@x.cz",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200 and r.json()["test"] is True and r.json()["sent_to"] == "me@x.cz"
+        lead = client.get(f"/api/admin/leads/{lid}", headers=auth(admin_token)).json()
+        assert lead["status"] != "done"  # test copy must not move the lead
+
+
+# ============================================================
 #  Security — token handling, CORS
 # ============================================================
 class TestSecurity:
