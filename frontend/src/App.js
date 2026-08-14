@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect } from "react";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
+import ErrorBoundary from "./components/ErrorBoundary";
 import HomePage from "./pages/HomePage";
 import SluzbyPage from "./pages/SluzbyPage";
 import PredAPoPage from "./pages/PredAPoPage";
@@ -41,6 +42,7 @@ function AnalyticsRouteTracker() {
 
 function App() {
   return (
+    <ErrorBoundary>
     <AuthProvider>
       <BrowserRouter>
         <AnalyticsRouteTracker />
@@ -70,6 +72,7 @@ function App() {
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Inbox, Activity, CalendarDays, CheckCircle2, ArrowRight, TrendingUp } from "lucide-react";
+import { Inbox, Activity, CalendarDays, CheckCircle2, ArrowRight, TrendingUp, Wallet } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip, LabelList,
@@ -62,7 +62,7 @@ export default function AdminHome() {
     (async () => {
       try {
         const l = await api.get("/admin/leads", { params: { limit: 6 } });
-        setLatest(l.data);
+        setLatest(l.data.leads || []);
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     })();
@@ -87,7 +87,9 @@ export default function AdminHome() {
       ) : (
         <>
           {/* KPI tiles */}
-          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <Stat icon={Wallet} label="Obrat (dokončené)" value={`${(stats?.revenue || 0).toLocaleString("cs-CZ")} Kč`}
+              accent="bg-ink text-white shadow-water" testid="stat-revenue" className="col-span-2 lg:col-span-1" />
             <Stat icon={Inbox} label="Nových" value={stats?.by_status?.new || 0} accent="bg-blue text-white shadow-water" testid="stat-new" />
             <Stat icon={Activity} label="Celkem" value={total} testid="stat-total" />
             <Stat icon={CalendarDays} label="Tento měsíc" value={stats?.this_month || 0} testid="stat-month" />
@@ -214,9 +216,9 @@ function Empty({ children }) {
   return <p className="text-slateMuted py-6 text-sm">{children}</p>;
 }
 
-function Stat({ icon: Icon, label, value, sub, accent = "bg-white border border-line", testid }) {
+function Stat({ icon: Icon, label, value, sub, accent = "bg-white border border-line", testid, className = "" }) {
   return (
-    <div data-testid={testid} className={`rounded-[24px] p-5 ${accent}`}>
+    <div data-testid={testid} className={`rounded-[24px] p-5 ${accent} ${className}`}>
       <Icon className="w-5 h-5 opacity-70" />
       <div className="mt-2 font-display text-3xl font-black">{value}</div>
       <div className="text-xs opacity-80">{label}</div>

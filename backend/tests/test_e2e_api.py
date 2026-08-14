@@ -91,7 +91,7 @@ def wizard_payload(**over):
 def count_leads(client, token):
     r = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(token))
     assert r.status_code == 200
-    return len(r.json())
+    return r.json()["total"]
 
 
 # ============================================================
@@ -244,19 +244,19 @@ class TestAdminLeadManagement:
         a = client.post("/api/lead", json=wizard_payload(phone="+420633000001", message="OLDER")).json()["id"]
         time.sleep(0.02)
         b = client.post("/api/lead", json=wizard_payload(phone="+420633000002", message="NEWER")).json()["id"]
-        rows = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(admin_token)).json()
+        rows = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(admin_token)).json()["leads"]
         pos = {l["id"]: i for i, l in enumerate(rows)}
         assert pos[b] < pos[a]  # newest first
         assert all("_id" not in l for l in rows)  # mongo _id stripped
 
     def test_filter_by_status(self, client, admin_token):
-        rows = client.get("/api/admin/leads", params={"status": "new"}, headers=auth(admin_token)).json()
+        rows = client.get("/api/admin/leads", params={"status": "new"}, headers=auth(admin_token)).json()["leads"]
         assert all(l["status"] == "new" for l in rows)
 
     def test_search_by_phone(self, client, admin_token):
         client.post("/api/lead", json=wizard_payload(phone="+420644UNIQUE7", name="Searchable"))
-        rows = client.get("/api/admin/leads", params={"q": "644UNIQUE7"}, headers=auth(admin_token)).json()
-        assert len(rows) >= 1 and any("644UNIQUE7" in l["phone"] for l in rows)
+        body = client.get("/api/admin/leads", params={"q": "644UNIQUE7"}, headers=auth(admin_token)).json()
+        assert body["total"] >= 1 and any("644UNIQUE7" in l["phone"] for l in body["leads"])
 
     def test_stats(self, client, admin_token):
         r = client.get("/api/admin/leads/stats", headers=auth(admin_token))
@@ -307,7 +307,7 @@ class TestAdminLeadManagement:
         assert body["name"] == "Ručně Klient" and body["source"] == "manual"
         assert body["status"] == "contacted" and body["consent"] is True
         # shows up in the list
-        rows = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(admin_token)).json()
+        rows = client.get("/api/admin/leads", params={"limit": 500}, headers=auth(admin_token)).json()["leads"]
         assert any(l["id"] == body["id"] for l in rows)
 
     def test_admin_create_requires_auth(self, client):
@@ -339,6 +339,38 @@ class TestAdminLeadManagement:
         # days is bounded 7..365
         assert client.get("/api/admin/leads/stats", params={"days": 5}, headers=auth(admin_token)).status_code == 422
         assert client.get("/api/admin/leads/stats", params={"days": 400}, headers=auth(admin_token)).status_code == 422
+
+    def test_final_price_counts_into_revenue(self, client, admin_token):
+        before = client.get("/api/admin/leads/stats", headers=auth(admin_token)).json().get("revenue", 0)
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420715000001")).json()["id"]
+        # a price on a non-done lead must NOT count
+        client.patch(f"/api/admin/leads/{lead_id}", json={"final_price": 4200}, headers=auth(admin_token))
+        mid = client.get("/api/admin/leads/stats", headers=auth(admin_token)).json()["revenue"]
+        assert mid == before
+        # once completed, it counts
+        client.patch(f"/api/admin/leads/{lead_id}", json={"status": "done"}, headers=auth(admin_token))
+        after = client.get("/api/admin/leads/stats", headers=auth(admin_token)).json()["revenue"]
+        assert after == before + 4200
+
+    def test_estimated_price_fallback_in_revenue(self, client, admin_token):
+        before = client.get("/api/admin/leads/stats", headers=auth(admin_token)).json()["revenue"]
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420715000002")).json()["id"]
+        client.patch(f"/api/admin/leads/{lead_id}", json={"estimated_price": 1500, "status": "done"}, headers=auth(admin_token))
+        after = client.get("/api/admin/leads/stats", headers=auth(admin_token)).json()["revenue"]
+        assert after == before + 1500  # falls back to estimate when no final price
+
+    def test_negative_price_422(self, client, admin_token):
+        lead_id = client.post("/api/lead", json=wizard_payload(phone="+420715000003")).json()["id"]
+        assert client.patch(f"/api/admin/leads/{lead_id}", json={"final_price": -5}, headers=auth(admin_token)).status_code == 422
+
+    def test_list_pagination_shape(self, client, admin_token):
+        body = client.get("/api/admin/leads", params={"skip": 0, "limit": 2}, headers=auth(admin_token)).json()
+        assert set(body) >= {"leads", "total", "skip", "limit"}
+        assert len(body["leads"]) <= 2 and isinstance(body["total"], int)
+
+    def test_list_date_range_future_empty(self, client, admin_token):
+        body = client.get("/api/admin/leads", params={"date_from": "2999-01-01"}, headers=auth(admin_token)).json()
+        assert body["total"] == 0 and body["leads"] == []
 
     def test_get_single_lead_ok(self, client, admin_token):
         lead_id = client.post("/api/lead", json=wizard_payload(phone="+420700111222", name="Detail Test")).json()["id"]

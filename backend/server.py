@@ -238,6 +238,8 @@ class Lead(BaseModel):
     area_size: Optional[str] = None
     status: str = "new"
     notes: Optional[str] = None
+    estimated_price: Optional[int] = None  # odhad
+    final_price: Optional[int] = None       # reálná fakturovaná cena (obrat)
     email_log: List[dict] = Field(default_factory=list)
     source: str = "web"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -264,6 +266,8 @@ class LeadUpdate(BaseModel):
     message: Optional[str] = Field(default=None, max_length=2000)
     preferred_date: Optional[str] = None
     preferred_time_slot: Optional[Literal['morning', 'afternoon', 'evening', 'flexible']] = None
+    estimated_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    final_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
 
 
 class LeadAdminCreate(BaseModel):
@@ -278,6 +282,8 @@ class LeadAdminCreate(BaseModel):
     message: Optional[str] = Field(default=None, max_length=2000)
     notes: Optional[str] = Field(default=None, max_length=4000)
     status: LeadStatus = "new"
+    estimated_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    final_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
 
 
 class LoginRequest(BaseModel):
@@ -657,7 +663,10 @@ async def auth_me(admin=Depends(require_admin)):
 async def admin_list_leads(
     status: Optional[str] = Query(None),
     q: Optional[str] = Query(None),
-    limit: int = Query(100, le=500),
+    date_from: Optional[str] = Query(None),  # ISO date YYYY-MM-DD (inclusive)
+    date_to: Optional[str] = Query(None),    # ISO date YYYY-MM-DD (inclusive)
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=500),
     admin=Depends(require_admin),
 ):
     query = {}
@@ -666,8 +675,16 @@ async def admin_list_leads(
     if q:
         regex = {"$regex": re.escape(q), "$options": "i"}
         query["$or"] = [{"phone": regex}, {"email": regex}, {"name": regex}, {"city": regex}, {"message": regex}]
-    docs = await db.leads.find(query, {"_id": 0}).sort("created_at", -1).to_list(limit)
-    return docs
+    if date_from or date_to:
+        rng = {}
+        if date_from:
+            rng["$gte"] = date_from
+        if date_to:
+            rng["$lte"] = date_to + "T23:59:59"
+        query["created_at"] = rng
+    total = await db.leads.count_documents(query)
+    docs = await db.leads.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(length=None)
+    return {"leads": docs, "total": total, "skip": skip, "limit": limit}
 
 
 @api_router.post("/admin/leads")
@@ -685,6 +702,8 @@ async def admin_create_lead(payload: LeadAdminCreate, admin=Depends(require_admi
         area_size=(payload.area_size or "").strip() or None,
         message=(payload.message or "").strip() or None,
         notes=(payload.notes or "").strip() or None,
+        estimated_price=payload.estimated_price,
+        final_price=payload.final_price,
         consent=True,
         status=payload.status,
         source="manual",
@@ -700,7 +719,8 @@ async def admin_create_lead(payload: LeadAdminCreate, admin=Depends(require_admi
 async def admin_stats(days: int = Query(30, ge=7, le=365), admin=Depends(require_admin)):
     # Aggregate in Python — small volume, and avoids DB-specific pipeline features.
     docs = await db.leads.find(
-        {}, {"_id": 0, "created_at": 1, "status": 1, "service": 1, "city": 1}
+        {}, {"_id": 0, "created_at": 1, "status": 1, "service": 1, "city": 1,
+             "final_price": 1, "estimated_price": 1}
     ).to_list(10000)
 
     now = datetime.now(timezone.utc)
@@ -710,6 +730,7 @@ async def admin_stats(days: int = Query(30, ge=7, le=365), admin=Depends(require
 
     by_status, by_service, by_city, daily_map = {}, {}, {}, {}
     last7 = last30 = this_month = 0
+    revenue = 0  # súčet reálných cen dokončených zakázek
     for d in docs:
         ca = d.get("created_at") or ""
         st = d.get("status") or "new"
@@ -719,6 +740,8 @@ async def admin_stats(days: int = Query(30, ge=7, le=365), admin=Depends(require
         by_service[sv] = by_service.get(sv, 0) + 1
         if ci:
             by_city[ci] = by_city.get(ci, 0) + 1
+        if st == "done":
+            revenue += int(d.get("final_price") or d.get("estimated_price") or 0)
         if ca >= d7:
             last7 += 1
         if ca >= d30:
@@ -751,6 +774,7 @@ async def admin_stats(days: int = Query(30, ge=7, le=365), admin=Depends(require
         "last_30_days": last30,
         "this_month": this_month,
         "conversion_rate": conversion,
+        "revenue": revenue,
         "daily": daily,
     }
 
