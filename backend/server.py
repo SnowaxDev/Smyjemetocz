@@ -750,15 +750,26 @@ async def admin_stats(days: int = Query(30, ge=7, le=365), admin=Depends(require
             this_month += 1
         day = ca[:10]
         if day:
-            daily_map[day] = daily_map.get(day, 0) + 1
+            dm = daily_map.setdefault(day, {"count": 0})
+            dm["count"] += 1
+            dm[st] = dm.get(st, 0) + 1
 
     total = len(docs)
-    # zero-filled daily series for the requested window (oldest -> newest)
-    daily = [
-        {"date": (now - timedelta(days=i)).strftime("%Y-%m-%d"),
-         "count": daily_map.get((now - timedelta(days=i)).strftime("%Y-%m-%d"), 0)}
-        for i in range(days - 1, -1, -1)
-    ]
+    # zero-filled daily series for the requested window (oldest -> newest),
+    # each bucket carries a per-status breakdown for the chart tooltip.
+    def _day_entry(dkey):
+        dm = daily_map.get(dkey) or {}
+        return {
+            "date": dkey,
+            "count": dm.get("count", 0),
+            "new": dm.get("new", 0),
+            "contacted": dm.get("contacted", 0),
+            "scheduled": dm.get("scheduled", 0),
+            "done": dm.get("done", 0),
+            "rejected": dm.get("rejected", 0),
+            "archived": dm.get("archived", 0),
+        }
+    daily = [_day_entry((now - timedelta(days=i)).strftime("%Y-%m-%d")) for i in range(days - 1, -1, -1)]
     top_cities = sorted(
         ({"name": k, "count": v} for k, v in by_city.items()),
         key=lambda x: x["count"], reverse=True,

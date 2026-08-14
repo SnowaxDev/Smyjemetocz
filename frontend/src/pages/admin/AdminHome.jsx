@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Inbox, Activity, CalendarDays, CheckCircle2, ArrowRight, TrendingUp, Wallet } from "lucide-react";
 import {
-  ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis,
+  ResponsiveContainer, ComposedChart, Bar, Line, ReferenceDot, BarChart, XAxis, YAxis,
   CartesianGrid, Tooltip, LabelList,
 } from "recharts";
+import { toast, Toaster } from "sonner";
 import api from "../../lib/api";
 import { CITIES } from "../../data/cities";
 
@@ -31,6 +32,44 @@ const SERVICE_LABEL = {
 const cityLabel = (v) => CITIES.find((c) => c.slug === v)?.name || v;
 const shortDay = (iso) => { const [, m, d] = iso.split("-"); return `${+d}.${+m}.`; };
 
+const PERIODS = [{ d: 7, label: "7 dní" }, { d: 30, label: "30 dní" }, { d: 90, label: "90 dní" }, { d: 365, label: "Rok" }];
+const STATUS_KEYS = ["new", "contacted", "scheduled", "done", "rejected", "archived"];
+const WEEKDAYS = ["Neděle", "Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota"];
+const MONTHS = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
+const monthLabel = (key) => { const [y, m] = key.split("-"); return `${MONTHS[+m - 1]} ${y.slice(2)}`; };
+const emptyBucket = () => ({ count: 0, new: 0, contacted: 0, scheduled: 0, done: 0, rejected: 0, archived: 0 });
+function addInto(a, b) { a.count += b.count || 0; for (const k of STATUS_KEYS) a[k] += b[k] || 0; return a; }
+
+/** Daily series → chart buckets: daily up to 30d, weekly for 90d, monthly for a year. */
+function bucketize(daily, days) {
+  if (days <= 30) return daily.map((d) => ({ ...d, label: shortDay(d.date) }));
+  if (days <= 90) {
+    const out = [];
+    for (let i = 0; i < daily.length; i += 7) {
+      const chunk = daily.slice(i, i + 7);
+      const agg = chunk.reduce((a, d) => addInto(a, d), emptyBucket());
+      agg.label = shortDay(chunk[0].date);
+      out.push(agg);
+    }
+    return out;
+  }
+  const map = {};
+  for (const d of daily) {
+    const key = d.date.slice(0, 7);
+    if (!map[key]) map[key] = emptyBucket();
+    addInto(map[key], d);
+  }
+  return Object.keys(map).sort().map((k) => ({ ...map[k], label: monthLabel(k) }));
+}
+
+/** 7-point moving average (only meaningful on the daily view). */
+function withMovingAvg(points) {
+  return points.map((p, i) => {
+    const slice = points.slice(Math.max(0, i - 6), i + 1);
+    return { ...p, avg: Math.round((slice.reduce((a, x) => a + x.count, 0) / slice.length) * 10) / 10 };
+  });
+}
+
 function ChartTooltip({ active, payload, label, labelFmt }) {
   if (!active || !payload || !payload.length) return null;
   return (
@@ -41,11 +80,31 @@ function ChartTooltip({ active, payload, label, labelFmt }) {
   );
 }
 
+/** Chart tooltip with a per-status breakdown for the hovered bucket. */
+function StatusTooltip({ active, payload }) {
+  if (!active || !payload || !payload.length) return null;
+  const p = payload[0].payload;
+  return (
+    <div className="rounded-xl bg-white border border-line shadow-soft px-3 py-2 text-sm min-w-[150px]">
+      <div className="font-display font-semibold text-ink">{p.label}</div>
+      <div className="text-slateMuted mb-1">{p.count} poptávek</div>
+      {STATUS_KEYS.filter((k) => p[k] > 0).map((k) => (
+        <div key={k} className="flex items-center justify-between gap-4 text-xs">
+          <span className="text-slateMuted">{STATUS[k].label}</span>
+          <span className="font-display font-semibold text-ink">{p[k]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AdminHome() {
   const [stats, setStats] = useState(null);
   const [latest, setLatest] = useState([]);
   const [loading, setLoading] = useState(true);
   const [days, setDays] = useState(30);
+
+  const totalRef = useRef(null);
 
   useEffect(() => { document.title = "Přehled — smyjemeto.cz admin"; }, []);
 
@@ -54,8 +113,24 @@ export default function AdminHome() {
       try {
         const s = await api.get("/admin/leads/stats", { params: { days } });
         setStats(s.data);
+        totalRef.current = s.data.total;
       } catch (e) { console.error(e); }
     })();
+  }, [days]);
+
+  // Poll every 60 s; toast when a new lead arrives.
+  useEffect(() => {
+    const id = setInterval(async () => {
+      try {
+        const s = await api.get("/admin/leads/stats", { params: { days } });
+        if (totalRef.current != null && s.data.total > totalRef.current) {
+          toast.success("🔔 Nová poptávka!");
+        }
+        totalRef.current = s.data.total;
+        setStats(s.data);
+      } catch (e) { /* ignore transient poll errors */ }
+    }, 60000);
+    return () => clearInterval(id);
   }, [days]);
 
   useEffect(() => {
@@ -77,8 +152,20 @@ export default function AdminHome() {
     .filter((d) => d.count > 0);
   const cityData = (stats?.by_city || []).map((c) => ({ name: cityLabel(c.name), count: c.count }));
 
+  // Trend chart data (bucketed by period) + summaries.
+  const isDaily = days <= 30;
+  const points = withMovingAvg(bucketize(stats?.daily || [], days));
+  const record = points.reduce((m, p) => (p.count > (m ? m.count : 0) ? p : m), null);
+  const totalPeriod = (stats?.daily || []).reduce((a, d) => a + d.count, 0);
+  const avgPerDay = days ? Math.round((totalPeriod / days) * 10) / 10 : 0;
+  const wk = {};
+  for (const d of stats?.daily || []) { const w = new Date(d.date + "T00:00:00").getDay(); wk[w] = (wk[w] || 0) + d.count; }
+  const topWd = Object.keys(wk).sort((a, b) => wk[b] - wk[a])[0];
+  const topWeekday = topWd != null && totalPeriod > 0 ? WEEKDAYS[+topWd] : "—";
+
   return (
     <div data-testid="admin-home" className="max-w-6xl mx-auto">
+      <Toaster position="top-right" richColors />
       <h1 className="font-display text-3xl md:text-4xl font-black text-ink">Přehled</h1>
       <p className="text-slateMuted mt-1">Statistiky vašich poptávek a klientely.</p>
 
@@ -106,35 +193,45 @@ export default function AdminHome() {
             <>
               {/* Leads over time */}
               <Card
-                title={`Poptávky za ${days} dní`}
+                title="Vývoj poptávek"
                 className="mt-8"
                 action={
                   <div className="inline-flex rounded-pill bg-mist p-1">
-                    {[30, 90].map((d) => (
-                      <button key={d} onClick={() => setDays(d)}
-                        className={`px-3 py-1 rounded-pill text-xs font-display font-semibold transition-colors ${days === d ? "bg-white text-ink shadow-soft" : "text-slateMuted"}`}>
-                        {d} dní
+                    {PERIODS.map((p) => (
+                      <button key={p.d} onClick={() => setDays(p.d)} data-testid={`period-${p.d}`}
+                        className={`px-3 py-1 rounded-pill text-xs font-display font-semibold transition-colors ${days === p.d ? "bg-white text-ink shadow-soft" : "text-slateMuted"}`}>
+                        {p.label}
                       </button>
                     ))}
                   </div>
                 }
               >
+                {/* summaries */}
+                <div className="flex flex-wrap gap-x-8 gap-y-2 mb-4 text-sm">
+                  <span><b className="font-display text-ink">{totalPeriod}</b> <span className="text-slateMuted">poptávek</span></span>
+                  <span><b className="font-display text-ink">{avgPerDay}</b> <span className="text-slateMuted">Ø / den</span></span>
+                  <span><span className="text-slateMuted">Nejsilnější den:</span> <b className="font-display text-ink">{topWeekday}</b></span>
+                  {record && record.count > 0 && (
+                    <span className="text-amber-600"><span className="font-display font-semibold">Rekord: {record.count}</span> <span className="text-slateMuted">· {record.label}</span></span>
+                  )}
+                </div>
                 <div className="h-[240px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={stats.daily} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="baFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={BLUE} stopOpacity={0.35} />
-                          <stop offset="100%" stopColor={BLUE} stopOpacity={0.02} />
-                        </linearGradient>
-                      </defs>
+                    <ComposedChart data={points} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke={LINE} strokeDasharray="3 3" />
-                      <XAxis dataKey="date" tickFormatter={shortDay} interval={Math.max(3, Math.floor((stats.daily?.length || 30) / 8))} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: LINE }} />
+                      <XAxis dataKey="label" minTickGap={18} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={{ stroke: LINE }} />
                       <YAxis allowDecimals={false} width={28} tick={{ fill: MUTED, fontSize: 12 }} tickLine={false} axisLine={false} />
-                      <Tooltip content={<ChartTooltip labelFmt={shortDay} />} />
-                      <Area type="monotone" dataKey="count" stroke={BLUE} strokeWidth={2} fill="url(#baFill)" activeDot={{ r: 5, fill: BLUE }} />
-                    </AreaChart>
+                      <Tooltip content={<StatusTooltip />} cursor={{ fill: "rgba(0,153,219,0.06)" }} />
+                      <Bar dataKey="count" fill={BLUE} radius={[4, 4, 0, 0]} maxBarSize={34} />
+                      {isDaily && <Line type="monotone" dataKey="avg" stroke={INK} strokeWidth={2} strokeDasharray="5 4" dot={false} />}
+                      {record && record.count > 0 && <ReferenceDot x={record.label} y={record.count} r={5} fill="#F59E0B" stroke="#fff" strokeWidth={2} isFront />}
+                    </ComposedChart>
                   </ResponsiveContainer>
+                </div>
+                <div className="mt-3 flex items-center gap-5 text-xs text-slateMuted">
+                  <span className="inline-flex items-center gap-1.5"><span className="w-3 h-2 rounded-sm" style={{ background: BLUE }} /> poptávky</span>
+                  {isDaily && <span className="inline-flex items-center gap-1.5"><span className="w-4 border-t-2 border-dashed" style={{ borderColor: INK }} /> klouzavý průměr (7 dní)</span>}
+                  <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: "#F59E0B" }} /> rekord</span>
                 </div>
               </Card>
 

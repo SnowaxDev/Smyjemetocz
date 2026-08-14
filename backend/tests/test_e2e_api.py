@@ -335,6 +335,11 @@ class TestAdminLeadManagement:
         assert r.status_code == 200
         assert len(r.json()["daily"]) == 90
 
+    def test_stats_daily_has_status_breakdown(self, client, admin_token):
+        r = client.get("/api/admin/leads/stats", params={"days": 7}, headers=auth(admin_token)).json()
+        assert len(r["daily"]) == 7 and "revenue" in r
+        assert set(r["daily"][0]) >= {"date", "count", "new", "contacted", "scheduled", "done", "rejected", "archived"}
+
     def test_stats_days_out_of_range_422(self, client, admin_token):
         # days is bounded 7..365
         assert client.get("/api/admin/leads/stats", params={"days": 5}, headers=auth(admin_token)).status_code == 422
