@@ -1,12 +1,13 @@
 import React from "react";
 import { NavLink, Outlet, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
-import { LayoutDashboard, Inbox, Images, LogOut, ExternalLink } from "lucide-react";
+import { LayoutDashboard, Inbox, Users, Images, LogOut, ExternalLink } from "lucide-react";
 import Logo from "../../components/Logo";
 
 const NAV = [
   { to: "/admin", label: "Přehled", icon: LayoutDashboard, end: true },
   { to: "/admin/leads", label: "Poptávky", icon: Inbox },
+  { to: "/admin/clients", label: "Klienti", icon: Users },
   { to: "/admin/portfolio", label: "Galerie Před/Po", icon: Images },
 ];
 

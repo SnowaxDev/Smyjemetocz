@@ -172,6 +172,63 @@ def cap_base64_photos(photos, *, reserved=0, max_count=MAX_PORTFOLIO_GALLERY,
 ServiceLiteral = Literal['fasada', 'dlazba', 'strecha', 'terasa', 'cesta', 'ploty', 'jine']
 LeadStatus = Literal['new', 'contacted', 'scheduled', 'done', 'archived', 'rejected']
 
+
+# ---- CRM client pairing helpers ----
+def norm_phone(p):
+    """Last 9 digits — matches the same number written with/without +420, 00420, spaces."""
+    digits = re.sub(r"\D", "", p or "")
+    return digits[-9:] if len(digits) >= 9 else digits
+
+
+def norm_email(e):
+    return (e or "").strip().lower()
+
+
+def lead_matches_client(lead, client):
+    if lead.get("client_id") and lead["client_id"] == client.get("id"):
+        return True
+    pn, en = client.get("phone_norm"), client.get("email_norm")
+    if pn and norm_phone(lead.get("phone")) == pn:
+        return True
+    if en and lead.get("email") and norm_email(lead.get("email")) == en:
+        return True
+    return False
+
+
+async def upsert_client(name=None, phone=None, email=None, city=None, address=None, client_id=None):
+    """Find a client by id / normalized phone / normalized email; fill only the
+    fields that are still empty (never overwrite an admin edit); create if new.
+    Returns the client id."""
+    pn = norm_phone(phone) if phone else ""
+    en = norm_email(email) if email else ""
+    existing = None
+    if client_id:
+        existing = await db.clients.find_one({"id": client_id})
+    if not existing and pn:
+        existing = await db.clients.find_one({"phone_norm": pn})
+    if not existing and en:
+        existing = await db.clients.find_one({"email_norm": en})
+    if existing:
+        patch = {}
+        for k, v in (("name", name), ("email", email), ("phone", phone), ("city", city), ("address", address)):
+            if v and not existing.get(k):
+                patch[k] = v
+        if pn and not existing.get("phone_norm"):
+            patch["phone_norm"] = pn
+        if en and not existing.get("email_norm"):
+            patch["email_norm"] = en
+        if patch:
+            patch["updated_at"] = datetime.now(timezone.utc).isoformat()
+            await db.clients.update_one({"id": existing["id"]}, {"$set": patch})
+        return existing["id"]
+    c = Client(name=name or None, phone=phone or None, email=email or None,
+               city=city or None, address=address or None, phone_norm=pn or None, email_norm=en or None)
+    doc = c.model_dump()
+    doc["created_at"] = doc["created_at"].isoformat()
+    doc["updated_at"] = doc["updated_at"].isoformat()
+    await db.clients.insert_one(doc)
+    return c.id
+
 SERVICE_LABELS = {
     'fasada': 'Fasáda', 'dlazba': 'Zámková dlažba', 'strecha': 'Střecha',
     'terasa': 'Terasa / dřevo', 'cesta': 'Příjezdová cesta',
@@ -240,6 +297,7 @@ class Lead(BaseModel):
     notes: Optional[str] = None
     estimated_price: Optional[int] = None  # odhad
     final_price: Optional[int] = None       # reálná fakturovaná cena (obrat)
+    client_id: Optional[str] = None         # vazba na CRM klienta (ruční přidání)
     email_log: List[dict] = Field(default_factory=list)
     source: str = "web"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -284,6 +342,50 @@ class LeadAdminCreate(BaseModel):
     status: LeadStatus = "new"
     estimated_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
     final_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+
+
+# ---- CRM clients ----
+class Client(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    city: Optional[str] = None
+    address: Optional[str] = None
+    notes: Optional[str] = None
+    phone_norm: Optional[str] = None   # posledních 9 číslic — párování
+    email_norm: Optional[str] = None   # lower/trim — párování
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class ClientCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    email: Optional[str] = None
+    city: Optional[str] = Field(default=None, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=200)
+    notes: Optional[str] = Field(default=None, max_length=4000)
+
+
+class ClientUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    email: Optional[str] = None
+    city: Optional[str] = Field(default=None, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=200)
+    notes: Optional[str] = Field(default=None, max_length=4000)
+
+
+class ClientBookingCreate(BaseModel):
+    """Add a job/work to a client from the CRM."""
+    service: ServiceLiteral = "jine"
+    status: LeadStatus = "done"
+    work_date: Optional[str] = None  # ISO date; becomes created_at so it lands on the right day
+    estimated_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    final_price: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    area_size: Optional[str] = Field(default=None, max_length=60)
+    message: Optional[str] = Field(default=None, max_length=2000)
 
 
 class LoginRequest(BaseModel):
@@ -620,6 +722,7 @@ async def create_lead(request: Request, payload: LeadCreate):
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
     await db.leads.insert_one(doc)
+    await upsert_client(name=lead.name, phone=lead.phone, email=lead.email, city=lead.city, address=lead.address)
 
     asyncio.create_task(send_lead_emails(lead))
     return LeadResponse(id=lead.id, created_at=lead.created_at)
@@ -712,6 +815,7 @@ async def admin_create_lead(payload: LeadAdminCreate, admin=Depends(require_admi
     doc["created_at"] = doc["created_at"].isoformat()
     doc["updated_at"] = doc["updated_at"].isoformat()
     await db.leads.insert_one(doc)
+    await upsert_client(name=lead.name, phone=lead.phone, email=lead.email, city=lead.city, address=lead.address)
     return await db.leads.find_one({"id": lead.id}, {"_id": 0})
 
 
@@ -861,6 +965,125 @@ async def admin_delete_portfolio(item_id: str, admin=Depends(require_admin)):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Záznam nenalezen.")
     return {"deleted": True}
+
+
+# ============== Admin routes (CRM clients) ==============
+def _lead_value(lead):
+    return int(lead.get("final_price") or lead.get("estimated_price") or 0)
+
+
+@api_router.get("/admin/clients")
+async def admin_list_clients(q: Optional[str] = Query(None), admin=Depends(require_admin)):
+    clients = await db.clients.find({}, {"_id": 0}).to_list(5000)
+    if q:
+        ql = q.lower()
+        clients = [c for c in clients if ql in " ".join(
+            str(c.get(k) or "") for k in ("name", "phone", "email", "city", "address", "notes")).lower()]
+    leads = await db.leads.find(
+        {}, {"_id": 0, "phone": 1, "email": 1, "client_id": 1, "status": 1,
+             "final_price": 1, "estimated_price": 1, "created_at": 1}
+    ).to_list(20000)
+    for c in clients:
+        matched = [l for l in leads if lead_matches_client(l, c)]
+        c["bookings_count"] = len(matched)
+        c["total_spent"] = sum(_lead_value(l) for l in matched if l.get("status") == "done")
+        c["last_booking_at"] = max((l.get("created_at") for l in matched), default=None)
+    clients.sort(key=lambda c: c.get("last_booking_at") or c.get("created_at") or "", reverse=True)
+    return clients
+
+
+@api_router.get("/admin/clients/{client_id}")
+async def admin_get_client(client_id: str, admin=Depends(require_admin)):
+    client = await db.clients.find_one({"id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Klient nenalezen.")
+    leads = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(20000)
+    bookings = [l for l in leads if lead_matches_client(l, client)]
+    return {"client": client, "bookings": bookings}
+
+
+@api_router.post("/admin/clients", response_model=Client)
+async def admin_create_client(payload: ClientCreate, admin=Depends(require_admin)):
+    pn = norm_phone(payload.phone) if payload.phone else ""
+    en = norm_email(payload.email) if payload.email else ""
+    if pn and await db.clients.find_one({"phone_norm": pn}):
+        raise HTTPException(status_code=409, detail="Klient s tímto telefonem už existuje.")
+    if en and await db.clients.find_one({"email_norm": en}):
+        raise HTTPException(status_code=409, detail="Klient s tímto e-mailem už existuje.")
+    c = Client(name=payload.name.strip(), phone=(payload.phone or "").strip() or None,
+               email=(payload.email or "").strip() or None, city=(payload.city or "").strip() or None,
+               address=(payload.address or "").strip() or None, notes=(payload.notes or "").strip() or None,
+               phone_norm=pn or None, email_norm=en or None)
+    doc = c.model_dump()
+    doc["created_at"] = doc["created_at"].isoformat()
+    doc["updated_at"] = doc["updated_at"].isoformat()
+    await db.clients.insert_one(doc)
+    return c
+
+
+@api_router.patch("/admin/clients/{client_id}")
+async def admin_update_client(client_id: str, payload: ClientUpdate, admin=Depends(require_admin)):
+    update = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not update:
+        raise HTTPException(status_code=400, detail="Žádná změna.")
+    if "phone" in update:
+        update["phone_norm"] = norm_phone(update["phone"]) or None
+    if "email" in update:
+        update["email_norm"] = norm_email(update["email"]) or None
+    update["updated_at"] = datetime.now(timezone.utc).isoformat()
+    result = await db.clients.update_one({"id": client_id}, {"$set": update})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Klient nenalezen.")
+    return await db.clients.find_one({"id": client_id}, {"_id": 0})
+
+
+@api_router.delete("/admin/clients/{client_id}")
+async def admin_delete_client(client_id: str, admin=Depends(require_admin)):
+    result = await db.clients.delete_one({"id": client_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Klient nenalezen.")
+    return {"deleted": True}
+
+
+@api_router.post("/admin/clients/sync")
+async def admin_sync_clients(admin=Depends(require_admin)):
+    """Backfill the clients collection from every existing lead (idempotent)."""
+    leads = await db.leads.find(
+        {}, {"_id": 0, "name": 1, "phone": 1, "email": 1, "city": 1, "address": 1, "client_id": 1}
+    ).to_list(20000)
+    for l in leads:
+        await upsert_client(name=l.get("name"), phone=l.get("phone"), email=l.get("email"),
+                            city=l.get("city"), address=l.get("address"), client_id=l.get("client_id"))
+    return {"synced": len(leads), "clients": await db.clients.count_documents({})}
+
+
+@api_router.post("/admin/clients/{client_id}/bookings")
+async def admin_add_client_booking(client_id: str, payload: ClientBookingCreate, admin=Depends(require_admin)):
+    """Add a job/work to a client — prefills contact from the client, links via
+    client_id, and (optionally) back-dates created_at to the work date so it lands
+    on the right day in the history and the chart."""
+    client = await db.clients.find_one({"id": client_id}, {"_id": 0})
+    if not client:
+        raise HTTPException(status_code=404, detail="Klient nenalezen.")
+    lead = Lead(
+        name=client.get("name"), phone=client.get("phone") or "—", email=client.get("email"),
+        city=client.get("city"), address=client.get("address"),
+        service=payload.service, status=payload.status,
+        estimated_price=payload.estimated_price, final_price=payload.final_price,
+        area_size=payload.area_size, message=payload.message,
+        client_id=client_id, consent=True, source="admin",
+    )
+    doc = lead.model_dump()
+    if payload.work_date:
+        try:
+            wd = datetime.fromisoformat(payload.work_date + "T12:00:00").replace(tzinfo=timezone.utc)
+            doc["created_at"] = wd
+        except ValueError:
+            pass
+    doc["created_at"] = doc["created_at"].isoformat() if hasattr(doc["created_at"], "isoformat") else doc["created_at"]
+    doc["updated_at"] = doc["updated_at"].isoformat()
+    await db.leads.insert_one(doc)
+    return await db.leads.find_one({"id": lead.id}, {"_id": 0})
 
 
 # ============== Wire up ==============

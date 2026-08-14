@@ -544,6 +544,75 @@ class TestAdminPortfolio:
 
 
 # ============================================================
+#  OWNER SIDE — CRM clients
+# ============================================================
+class TestAdminClients:
+    def _clients(self, client, token, **params):
+        return client.get("/api/admin/clients", params=params, headers=auth(token)).json()
+
+    def test_lead_auto_captures_client(self, client, admin_token):
+        client.post("/api/lead", json=wizard_payload(phone="+420601234567", name="Auto Klient", email="auto@x.cz"))
+        rows = self._clients(client, admin_token, q="601234567")
+        assert any(c["name"] == "Auto Klient" and c["bookings_count"] >= 1 for c in rows)
+
+    def test_client_matches_same_number_different_format(self, client, admin_token):
+        # same 9-digit tail written two ways (no e-mail) -> one client, two bookings
+        client.post("/api/lead", json=wizard_payload(phone="+420608111222", name="Formát A", email=""))
+        client.post("/api/lead", json=wizard_payload(phone="608 111 222", name="Formát B", email=""))
+        rows = self._clients(client, admin_token, q="608111222")
+        assert len(rows) == 1 and rows[0]["bookings_count"] == 2
+
+    def test_client_detail_history_and_total_spent(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420609000111", name="Historie", email="historie@x.cz")).json()["id"]
+        client.patch(f"/api/admin/leads/{lid}", json={"status": "done", "final_price": 3300}, headers=auth(admin_token))
+        cid = self._clients(client, admin_token, q="609000111")[0]["id"]
+        detail = client.get(f"/api/admin/clients/{cid}", headers=auth(admin_token)).json()
+        assert detail["client"]["id"] == cid
+        assert any(b["id"] == lid for b in detail["bookings"])
+        assert self._clients(client, admin_token, q="609000111")[0]["total_spent"] == 3300
+
+    def test_create_client_and_dedup_409(self, client, admin_token):
+        r = client.post("/api/admin/clients", json={"name": "Ruční", "phone": "+420777000999"}, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        dup = client.post("/api/admin/clients", json={"name": "Ruční 2", "phone": "777 000 999"}, headers=auth(admin_token))
+        assert dup.status_code == 409
+
+    def test_create_client_requires_auth(self, client):
+        assert client.post("/api/admin/clients", json={"name": "X"}).status_code == 401
+
+    def test_update_and_delete_client(self, client, admin_token):
+        cid = client.post("/api/admin/clients", json={"name": "Uprav", "phone": "+420770111222"}, headers=auth(admin_token)).json()["id"]
+        r = client.patch(f"/api/admin/clients/{cid}", json={"notes": "VIP", "city": "Trutnov"}, headers=auth(admin_token))
+        assert r.status_code == 200 and r.json()["notes"] == "VIP" and r.json()["city"] == "Trutnov"
+        assert client.delete(f"/api/admin/clients/{cid}", headers=auth(admin_token)).status_code == 200
+        assert client.get(f"/api/admin/clients/{cid}", headers=auth(admin_token)).status_code == 404
+
+    def test_add_work_to_client(self, client, admin_token):
+        cid = client.post("/api/admin/clients", json={"name": "Práce", "phone": "+420771222333"}, headers=auth(admin_token)).json()["id"]
+        r = client.post(f"/api/admin/clients/{cid}/bookings", json={
+            "service": "strecha", "status": "done", "final_price": 5000, "work_date": "2026-06-10",
+        }, headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        lead = r.json()
+        assert lead["client_id"] == cid and lead["source"] == "admin" and lead["final_price"] == 5000
+        assert lead["created_at"].startswith("2026-06-10")
+        # it shows in the client's history and total_spent
+        detail = client.get(f"/api/admin/clients/{cid}", headers=auth(admin_token)).json()
+        assert any(b["id"] == lead["id"] for b in detail["bookings"])
+        assert self._clients(client, admin_token, q="771222333")[0]["total_spent"] == 5000
+
+    def test_add_work_missing_client_404(self, client, admin_token):
+        r = client.post("/api/admin/clients/nope/bookings", json={"service": "fasada"}, headers=auth(admin_token))
+        assert r.status_code == 404
+
+    def test_sync_clients_idempotent(self, client, admin_token):
+        client.post("/api/lead", json=wizard_payload(phone="+420772333444", name="Sync Me"))
+        first = client.post("/api/admin/clients/sync", headers=auth(admin_token)).json()
+        second = client.post("/api/admin/clients/sync", headers=auth(admin_token)).json()
+        assert first["clients"] == second["clients"]  # no duplicates on re-run
+
+
+# ============================================================
 #  Security — token handling, CORS
 # ============================================================
 class TestSecurity:

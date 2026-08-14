@@ -20,6 +20,7 @@ const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
 const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
 const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
 const AdminLeads = lazy(() => import("./pages/admin/AdminLeads"));
+const AdminClients = lazy(() => import("./pages/admin/AdminClients"));
 const AdminPortfolio = lazy(() => import("./pages/admin/AdminPortfolio"));
 
 const RouteFallback = () => (
@@ -66,6 +67,7 @@ function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminHome />} />
               <Route path="leads" element={<AdminLeads />} />
+              <Route path="clients" element={<AdminClients />} />
               <Route path="portfolio" element={<AdminPortfolio />} />
             </Route>
           </Routes>
