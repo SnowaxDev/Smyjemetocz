@@ -33,11 +33,11 @@ const templates = (lead) => {
   ];
 };
 
-export default function EmailComposer({ lead, onClose, onSent }) {
+export default function EmailComposer({ lead, onClose, onSent, initialSubject = "", initialMessage = "" }) {
   const TPL = useMemo(() => templates(lead), [lead]);
   const [tplId, setTplId] = useState("custom");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [subject, setSubject] = useState(initialSubject);
+  const [message, setMessage] = useState(initialMessage);
   const [ctaLabel, setCtaLabel] = useState("");
   const [ctaUrl, setCtaUrl] = useState("");
   const [withReview, setWithReview] = useState(false);

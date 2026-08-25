@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../../lib/api";
-import { Search, Trash2, X, Phone, Mail, MessageCircle, Save, UserPlus, Download, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Trash2, X, Phone, Mail, MessageCircle, Save, UserPlus, Download, ChevronLeft, ChevronRight, Sparkles, RefreshCw } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../../components/ui/select";
@@ -302,6 +302,8 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
   const [f, setF] = useState(() => leadToForm(lead));
   const [saving, setSaving] = useState(false);
   const [emailing, setEmailing] = useState(false);
+  const [emailInit, setEmailInit] = useState({ subject: "", message: "" });
+  const openEmail = (init) => { setEmailInit(init || { subject: "", message: "" }); setEmailing(true); };
   const set = (patch) => setF((s) => ({ ...s, ...patch }));
   useEffect(() => { setF(leadToForm(lead)); }, [lead]);
 
@@ -356,6 +358,11 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
         <L label="Konečná cena (Kč)"><input data-testid="edit-final" type="number" min="0" className={inputCls} value={f.final_price} onChange={(e) => set({ final_price: e.target.value })} placeholder="fakturováno → obrat" /></L>
       </div>
       <p className="mt-1.5 text-xs text-slateMuted">Konečná cena u <b>dokončených</b> zakázek se počítá do obratu v Přehledu.</p>
+
+      <AiAnalysis lead={lead}
+        onAnalyzed={async () => { try { const r = await api.get(`/admin/leads/${lead.id}`); onSaved(r.data); } catch { /* ignore */ } }}
+        onUsePrice={(v) => set({ estimated_price: String(v) })}
+        onUseMessage={(msg) => openEmail({ subject: "", message: msg })} />
 
       <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
         <Info label="Vytvořeno" value={new Date(lead.created_at).toLocaleString("cs-CZ")} />
@@ -417,7 +424,7 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
             className="inline-flex items-center gap-2 rounded-pill bg-blue text-white px-5 py-2.5 font-display font-semibold shadow-water hover:bg-ink disabled:opacity-60 transition-colors">
             <Save className="w-4 h-4" /> {saving ? "Ukládám…" : "Uložit"}
           </button>
-          <button data-testid="drawer-email" onClick={() => setEmailing(true)}
+          <button data-testid="drawer-email" onClick={() => openEmail()}
             className="inline-flex items-center gap-2 rounded-pill bg-white border border-line text-ink px-5 py-2.5 font-display font-semibold hover:bg-mist transition-colors">
             <Mail className="w-4 h-4" /> Poslat e-mail
           </button>
@@ -428,8 +435,107 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
       </div>
 
       {emailing && <EmailComposer lead={lead} onClose={() => setEmailing(false)}
+        initialSubject={emailInit.subject} initialMessage={emailInit.message}
         onSent={async () => { try { const r = await api.get(`/admin/leads/${lead.id}`); onSaved(r.data); } catch { /* ignore */ } }} />}
     </Drawer>
+  );
+}
+
+/* ---------- AI analysis panel ---------- */
+function Chip({ children }) {
+  return <span className="inline-flex items-center rounded-pill bg-mist text-ink text-xs font-display font-semibold px-2.5 py-1">{children}</span>;
+}
+function Section({ title, children }) {
+  return (
+    <div>
+      <p className="text-xs font-display font-semibold text-slateMuted uppercase mb-1">{title}</p>
+      <div className="text-ink text-sm">{children}</div>
+    </div>
+  );
+}
+function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
+  const [a, setA] = useState(lead.ai_analysis || null);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => { setA(lead.ai_analysis || null); }, [lead.id, lead.ai_analysis]);
+
+  const run = async (force) => {
+    setLoading(true);
+    try {
+      const r = await api.post(`/admin/leads/${lead.id}/analyze`, null, force ? { params: { force: true } } : undefined);
+      setA(r.data);
+      onAnalyzed && onAnalyzed();
+    } catch (e) {
+      const s = e?.response?.status;
+      toast.error(s === 503 ? "Claude API není nastaveno (ANTHROPIC_API_KEY na Renderu)."
+        : s === 502 ? "AI je dočasně nedostupná, zkuste to znovu." : "Analýza se nezdařila.");
+    } finally { setLoading(false); }
+  };
+
+  const price = a?.estimated_price_czk;
+  const conf = { low: "bg-red-100 text-red-700", medium: "bg-amber-100 text-amber-700", high: "bg-emerald-100 text-emerald-700" }[a?.confidence] || "bg-slate-100 text-slate-700";
+
+  return (
+    <div className="mt-6 rounded-2xl border border-blue/20 bg-gradient-to-br from-blue/5 to-aqua/5 p-5" data-testid="ai-panel">
+      <div className="flex items-center justify-between gap-3">
+        <p className="inline-flex items-center gap-2 text-sm font-display font-bold text-ink"><Sparkles className="w-4 h-4 text-blue" /> AI rozbor zakázky</p>
+        <button data-testid="ai-analyze" disabled={loading} onClick={() => run(!!a)}
+          className="inline-flex items-center gap-1.5 rounded-pill bg-blue text-white px-3.5 py-1.5 text-xs font-display font-semibold shadow-water hover:bg-ink disabled:opacity-60 transition-colors">
+          {a ? <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> : <Sparkles className="w-3.5 h-3.5" />}
+          {loading ? "Analyzuji…" : a ? "Přeanalyzovat" : "Analyzovat AI"}
+        </button>
+      </div>
+
+      {!a && !loading && (
+        <p className="mt-2 text-xs text-slateMuted">Claude projde detaily i fotky a připraví shrnutí, co bude potřeba, odhad práce a orientační cenu (interní). Řádově pár haléřů za zakázku.</p>
+      )}
+
+      {a && (
+        <div className="mt-3 space-y-3 text-sm">
+          <p className="text-ink">{a.summary}</p>
+          <div className="flex flex-wrap gap-2">
+            {a.surface && <Chip>{a.surface}</Chip>}
+            {a.difficulty && <Chip>Náročnost {a.difficulty}/5</Chip>}
+            {a.estimated_hours && <Chip>⏱ {a.estimated_hours}</Chip>}
+            {a.confidence && <span className={`inline-flex items-center rounded-pill text-xs font-display font-semibold px-2.5 py-1 ${conf}`}>jistota: {a.confidence}</span>}
+          </div>
+
+          {price && (price.min || price.max) && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white border border-line px-4 py-2.5">
+              <span className="text-slateMuted text-xs">Odhad ceny (interní)</span>
+              <span className="font-display font-bold text-ink">{Number(price.min || 0).toLocaleString("cs-CZ")} – {Number(price.max || 0).toLocaleString("cs-CZ")} Kč</span>
+              <button data-testid="ai-use-price" onClick={() => onUsePrice(price.min || price.max)} className="ml-auto text-blue text-xs font-display font-semibold hover:underline">Vyplnit odhad →</button>
+            </div>
+          )}
+
+          {a.photo_findings && a.photos_used > 0 && <Section title={`Z fotek (${a.photos_used})`}>{a.photo_findings}</Section>}
+
+          {a.needed && (
+            <Section title="Co bude potřeba">
+              <ul className="space-y-0.5">
+                {a.needed.equipment?.length > 0 && <li><b>Technika:</b> {a.needed.equipment.join(", ")}</li>}
+                {a.needed.chemicals?.length > 0 && <li><b>Chemie:</b> {a.needed.chemicals.join(", ")}</li>}
+                {a.needed.access && <li><b>Přístup:</b> {a.needed.access}</li>}
+                {a.needed.crew && <li><b>Lidé:</b> {a.needed.crew}</li>}
+              </ul>
+            </Section>
+          )}
+
+          {a.recommended_steps?.length > 0 && (
+            <Section title="Postup"><ol className="list-decimal ml-4 space-y-0.5">{a.recommended_steps.map((s, i) => <li key={i}>{s}</li>)}</ol></Section>
+          )}
+          {a.risks?.length > 0 && (
+            <Section title="Na co pozor"><ul className="list-disc ml-4 space-y-0.5">{a.risks.map((s, i) => <li key={i}>{s}</li>)}</ul></Section>
+          )}
+          {a.customer_message && (
+            <Section title="Návrh zprávy zákazníkovi">
+              <p className="whitespace-pre-wrap text-ink">{a.customer_message}</p>
+              <button data-testid="ai-use-message" onClick={() => onUseMessage(a.customer_message)} className="mt-2 inline-flex items-center gap-1.5 rounded-pill bg-white border border-line text-ink px-3 py-1.5 text-xs font-display font-semibold hover:bg-mist transition-colors"><Mail className="w-3.5 h-3.5" /> Použít v e-mailu</button>
+            </Section>
+          )}
+          <p className="text-[11px] text-slateMuted pt-1">{a.model} · {a.input_tokens}+{a.output_tokens} tok. · ~${a.cost_usd} · {a.created_at ? new Date(a.created_at).toLocaleString("cs-CZ") : ""}</p>
+        </div>
+      )}
+    </div>
   );
 }
 

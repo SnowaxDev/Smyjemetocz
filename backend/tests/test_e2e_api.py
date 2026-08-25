@@ -668,6 +668,72 @@ class TestComposeEmail:
 
 
 # ============================================================
+#  OWNER SIDE — AI job analysis (Claude API, mocked)
+# ============================================================
+_FAKE_JSON = (
+    '{"summary":"Zarostlá fasáda severní strany.","surface":"fasáda","difficulty":3,'
+    '"estimated_hours":"4-6 h","estimated_price_czk":{"min":6000,"max":9000},'
+    '"needed":{"equipment":["vysokotlaký čistič"],"chemicals":["biocid"],"access":"žebřík","crew":"2"},'
+    '"risks":["práce ve výšce"],"recommended_steps":["namočit","otryskat","opláchnout"],'
+    '"photo_findings":"zelené řasy v dolní části","customer_message":"Dobrý den, rádi se u Vás zastavíme — posudek zdarma.","confidence":"medium"}'
+)
+
+
+class TestAIAnalysis:
+    def _fake(self, calls):
+        def _c(system, content):
+            calls.append(1)
+            return _FAKE_JSON, 1200, 300, "claude-haiku-4-5-20251001"
+        return _c
+
+    def test_analyze_requires_auth(self, client):
+        assert client.post("/api/admin/leads/x/analyze").status_code == 401
+
+    def test_analyze_missing_lead_404(self, client, admin_token, monkeypatch):
+        monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "test-key")
+        assert client.post("/api/admin/leads/nope/analyze", headers=auth(admin_token)).status_code == 404
+
+    def test_analyze_without_key_503(self, client, admin_token, monkeypatch):
+        monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "")
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420790000001")).json()["id"]
+        assert client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token)).status_code == 503
+
+    def test_analyze_ok_parses_and_caches(self, client, admin_token, monkeypatch):
+        calls = []
+        monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "test-key")
+        monkeypatch.setattr(server, "anthropic_complete", self._fake(calls))
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420790000002")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token))
+        assert r.status_code == 200, r.text
+        a = r.json()
+        assert a["surface"] == "fasáda" and a["estimated_price_czk"]["max"] == 9000
+        assert a["cached"] is False and a["input_tokens"] == 1200
+        # cost = 1200/1e6*1.0 + 300/1e6*5.0
+        assert abs(a["cost_usd"] - 0.0027) < 1e-6
+        assert len(calls) == 1
+        # second call is served from cache — no extra AI call
+        r2 = client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token))
+        assert r2.json()["cached"] is True and len(calls) == 1
+        # force re-runs
+        r3 = client.post(f"/api/admin/leads/{lid}/analyze", params={"force": "true"}, headers=auth(admin_token))
+        assert r3.json()["cached"] is False and len(calls) == 2
+
+    def test_analyze_bad_json_falls_back_to_summary(self, client, admin_token, monkeypatch):
+        monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "test-key")
+        monkeypatch.setattr(server, "anthropic_complete", lambda s, c: ("není to json, jen text", 10, 5, "m"))
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420790000003")).json()["id"]
+        a = client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token)).json()
+        assert "není to json" in a["summary"] and a["confidence"] == "low"
+
+    def test_analyze_upstream_error_502(self, client, admin_token, monkeypatch):
+        def boom(s, c): raise RuntimeError("api down")
+        monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "test-key")
+        monkeypatch.setattr(server, "anthropic_complete", boom)
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420790000004")).json()["id"]
+        assert client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token)).status_code == 502
+
+
+# ============================================================
 #  Security — token handling, CORS
 # ============================================================
 class TestSecurity:

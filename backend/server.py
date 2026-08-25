@@ -13,6 +13,7 @@ import logging
 import asyncio
 import re
 import html
+import json
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Literal
 import uuid
@@ -42,6 +43,15 @@ BRAND_NAME = "smyjemeto.cz"
 BRAND_REGION = os.environ.get('BRAND_REGION', 'Dvůr Králové nad Labem a okolí (~50 km)')
 BUSINESS_PHONE = os.environ.get('BUSINESS_PHONE', '+420 730 588 372')
 BUSINESS_ICO = os.environ.get('BUSINESS_ICO', '24889229')
+
+# ---- Claude API (AI analýza zakázek, admin-only) ----
+ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
+ANTHROPIC_MODEL = os.environ.get('ANTHROPIC_MODEL', 'claude-haiku-4-5-20251001')
+AI_MAX_PHOTOS = int(os.environ.get('AI_MAX_PHOTOS', '3'))     # kolik fotek poslat do vision
+AI_MAX_TOKENS = int(os.environ.get('AI_MAX_TOKENS', '1400'))  # strop výstupu (náklad)
+# Ceny za 1M tokenů (USD) — přenastavitelné podle modelu; slouží jen pro odhad nákladu.
+AI_PRICE_IN = float(os.environ.get('AI_PRICE_IN', '1.0'))
+AI_PRICE_OUT = float(os.environ.get('AI_PRICE_OUT', '5.0'))
 
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALG = "HS256"
@@ -298,6 +308,7 @@ class Lead(BaseModel):
     estimated_price: Optional[int] = None  # odhad
     final_price: Optional[int] = None       # reálná fakturovaná cena (obrat)
     client_id: Optional[str] = None         # vazba na CRM klienta (ruční přidání)
+    ai_analysis: Optional[dict] = None      # poslední AI rozbor zakázky (admin)
     email_log: List[dict] = Field(default_factory=list)
     source: str = "web"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -813,6 +824,90 @@ async def auth_me(admin=Depends(require_admin)):
     return admin
 
 
+# ============== AI analýza zakázek (Claude API, admin-only) ==============
+AI_SYSTEM_PROMPT = """Jsi zkušený technik a odhadce zakázek pro smyjemeto.cz — vysokotlaké \
+čištění (fasády, zámková dlažba, střechy, terasy a dřevo, příjezdové cesty, ploty) ve Dvoře \
+Králové nad Labem a okolí. Z podkladů a fotek udělej INTERNÍ rozbor pro majitele: co to je, \
+co bude potřeba, odhad práce a orientační cena. Je to jen pro majitele, ne pro zákazníka.
+
+Zásady:
+- Piš česky, věcně a stručně.
+- Když jsou fotky, popiš co reálně vidíš: typ a stav povrchu, míru zanesení (řasy, mech, \
+mastnota, graffiti), přístup a výšku — a z toho odhaduj.
+- Odhad ceny je INTERNÍ (v Kč, rozsah). Zohledni plochu, stav, přístup a dopravu ze Dvora Králové.
+- `customer_message` je návrh zprávy ZÁKAZNÍKOVI v přátelském tónu smyjemeto — NIKDY neuváděj \
+konkrétní cenu, vždy nabídni „posudek zdarma" a jednoduché objednání.
+- Když je málo dat nebo chybí fotky, nastav confidence "low" a v summary napiš, co doplnit.
+
+Vrať POUZE validní JSON (žádný markdown, žádné ```), přesně s těmito poli:
+{"summary": "2-3 věty", "surface": "povrch", "difficulty": 1-5, "estimated_hours": "např. 3-5 h", \
+"estimated_price_czk": {"min": 0, "max": 0}, "needed": {"equipment": [], "chemicals": [], \
+"access": "", "crew": ""}, "risks": [], "recommended_steps": [], "photo_findings": "co je na \
+fotkách nebo 'bez fotek'", "customer_message": "návrh zprávy zákazníkovi bez ceny", \
+"confidence": "low|medium|high"}"""
+
+
+def data_uri_to_image_block(uri: str):
+    m = re.match(r"data:(image/[a-zA-Z0-9.+-]+);base64,(.+)", uri or "", re.DOTALL)
+    if not m:
+        return None
+    return {"type": "image", "source": {"type": "base64", "media_type": m.group(1), "data": m.group(2)}}
+
+
+def parse_ai_json(text: str):
+    if not text:
+        return None
+    t = text.strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```[a-zA-Z]*\n?", "", t)
+        t = re.sub(r"\n?```$", "", t).strip()
+    try:
+        return json.loads(t)
+    except Exception:
+        pass
+    a, b = t.find("{"), t.rfind("}")
+    if a != -1 and b > a:
+        try:
+            return json.loads(t[a:b + 1])
+        except Exception:
+            return None
+    return None
+
+
+def build_analysis_content(lead: dict):
+    label = SERVICE_LABELS.get(lead.get("service"), lead.get("service") or "—")
+    facts = [
+        f"Služba: {label}",
+        f"Město: {lead.get('city') or '—'}",
+        f"Adresa: {lead.get('address') or '—'}",
+        f"Plocha (od zákazníka): {lead.get('area_size') or 'neuvedeno'}",
+        f"Zpráva zákazníka: {lead.get('message') or '—'}",
+        f"Preferovaný termín: {lead.get('preferred_date') or '—'}",
+    ]
+    photos = lead.get("photos") or []
+    content = [{"type": "text", "text": "Zakázka k rozboru:\n" + "\n".join(facts) + "\n\n"
+                + (f"Přiloženo {min(len(photos), AI_MAX_PHOTOS)} fotek zakázky." if photos else "Fotky nejsou k dispozici.")}]
+    for uri in photos[:AI_MAX_PHOTOS]:
+        block = data_uri_to_image_block(uri)
+        if block:
+            content.append(block)
+    content.append({"type": "text", "text": "Vrať POUZE JSON podle schématu."})
+    return content
+
+
+def anthropic_complete(system: str, content):
+    """Isolated Claude call — returns (text, input_tokens, output_tokens, model).
+    Kept tiny so tests can monkeypatch it without the SDK or network."""
+    from anthropic import Anthropic  # lazy — not needed in tests
+    c = Anthropic(api_key=ANTHROPIC_API_KEY)
+    resp = c.messages.create(
+        model=ANTHROPIC_MODEL, max_tokens=AI_MAX_TOKENS, system=system,
+        messages=[{"role": "user", "content": content}],
+    )
+    text = "".join(getattr(b, "text", "") for b in resp.content)
+    return text, resp.usage.input_tokens, resp.usage.output_tokens, resp.model
+
+
 # ============== Admin routes (leads) ==============
 @api_router.get("/admin/leads")
 async def admin_list_leads(
@@ -1023,6 +1118,43 @@ async def admin_send_lead_email(lead_id: str, payload: ComposeEmail, admin=Depen
                 {"$set": {"status": payload.set_status, "updated_at": datetime.now(timezone.utc).isoformat()}},
             )
     return {"ok": ok, "test": is_test, "sent_to": to, "configured": bool(RESEND_API_KEY)}
+
+
+@api_router.post("/admin/leads/{lead_id}/analyze")
+async def admin_analyze_lead(lead_id: str, force: bool = Query(False), admin=Depends(require_admin)):
+    """AI rozbor zakázky (Claude API, včetně fotek). Výsledek se uloží na zakázku
+    a příště se vrací z cache — nová analýza jen s force=true (šetří tokeny)."""
+    lead = await db.leads.find_one({"id": lead_id}, {"_id": 0})
+    if not lead:
+        raise HTTPException(status_code=404, detail="Poptávka nenalezena.")
+    if lead.get("ai_analysis") and not force:
+        return {**lead["ai_analysis"], "cached": True}
+    if not ANTHROPIC_API_KEY:
+        raise HTTPException(status_code=503, detail="Claude API není nakonfigurováno (ANTHROPIC_API_KEY).")
+
+    content = build_analysis_content(lead)
+    try:
+        text, in_tok, out_tok, model = await asyncio.to_thread(anthropic_complete, AI_SYSTEM_PROMPT, content)
+    except Exception as e:
+        logger.error(f"AI analyze failed: {e}")
+        raise HTTPException(status_code=502, detail="AI analýza se nezdařila, zkuste to znovu.")
+
+    data = parse_ai_json(text) or {"summary": (text or "").strip()[:2000], "confidence": "low"}
+    cost = round(in_tok / 1_000_000 * AI_PRICE_IN + out_tok / 1_000_000 * AI_PRICE_OUT, 4)
+    analysis = {
+        **data,
+        "model": model,
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "cost_usd": cost,
+        "photos_used": min(len(lead.get("photos") or []), AI_MAX_PHOTOS),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.leads.update_one(
+        {"id": lead_id},
+        {"$set": {"ai_analysis": analysis, "updated_at": datetime.now(timezone.utc).isoformat()}},
+    )
+    return {**analysis, "cached": False}
 
 
 # ============== Admin routes (portfolio) ==============
