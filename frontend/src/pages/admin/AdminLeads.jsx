@@ -472,6 +472,7 @@ function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
   };
 
   const price = a?.estimated_price_czk;
+  const calc = a?.calculation;
   const conf = { low: "bg-red-100 text-red-700", medium: "bg-amber-100 text-amber-700", high: "bg-emerald-100 text-emerald-700" }[a?.confidence] || "bg-slate-100 text-slate-700";
 
   return (
@@ -503,8 +504,49 @@ function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white border border-line px-4 py-2.5">
               <span className="text-slateMuted text-xs">Odhad ceny (interní)</span>
               <span className="font-display font-bold text-ink">{Number(price.min || 0).toLocaleString("cs-CZ")} – {Number(price.max || 0).toLocaleString("cs-CZ")} Kč</span>
-              <button data-testid="ai-use-price" onClick={() => onUsePrice(price.min || price.max)} className="ml-auto text-blue text-xs font-display font-semibold hover:underline">Vyplnit odhad →</button>
+              <button data-testid="ai-use-price" onClick={() => onUsePrice(calc?.price_czk || price.min || price.max)} className="ml-auto text-blue text-xs font-display font-semibold hover:underline">Vyplnit odhad →</button>
             </div>
+          )}
+
+          {calc && (
+            <Section title="Kalkulace (normohodinová)">
+              <div className="rounded-xl bg-white border border-line p-3 space-y-2 text-[13px]" data-testid="ai-calc">
+                {calc.area_m2 ? <p className="text-slateMuted">Plocha: <b className="text-ink">{calc.area_m2} m²</b>{calc.area_source ? ` · ${calc.area_source}` : ""}</p> : null}
+                {calc.coefficients && <p className="text-slateMuted">Koeficienty: zanesení {calc.coefficients.zaneseni} · přístup {calc.coefficients.pristup} · povrch {calc.coefficients.povrch}</p>}
+                {calc.line_items?.length > 0 && (
+                  <ul className="space-y-0.5">
+                    {calc.line_items.map((li, i) => (
+                      <li key={i} className="flex justify-between gap-3">
+                        <span className="text-ink">{li.nazev}{li.mnozstvi ? ` (${li.mnozstvi} ${li.jednotka || ""})` : ""}</span>
+                        <span className="text-slateMuted whitespace-nowrap">{li.hodiny} h</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-slateMuted pt-2 border-t border-line">
+                  {calc.labor_hours ? <span>čhod: <b className="text-ink">{calc.labor_hours}</b></span> : null}
+                  {calc.workers ? <span>lidí: <b className="text-ink">{calc.workers}</b></span> : null}
+                  {calc.travel_km_one_way ? <span>dojezd: <b className="text-ink">{calc.travel_km_one_way} km</b></span> : null}
+                </div>
+                {calc.costs && (
+                  <p className="text-slateMuted">Náklady: mzdy {fmtCZK(calc.costs.mzdy)} · nafta {fmtCZK(calc.costs.nafta)} · materiál {fmtCZK(calc.costs.material)}{calc.costs.externi ? ` · externí ${fmtCZK(calc.costs.externi)}` : ""} = <b className="text-ink">{fmtCZK(calc.costs.celkem)}</b></p>
+                )}
+                {calc.materials?.length > 0 && <p className="text-slateMuted">Materiál: {calc.materials.map((m) => `${m.nazev} ${fmtCZK(m.kc)}`).join(" · ")}</p>}
+                <div className="flex items-center justify-between pt-2 border-t border-line">
+                  <span className="text-slateMuted">Marže {calc.margin_pct}%</span>
+                  <span className="font-display font-black text-ink text-base">{fmtCZK(calc.price_czk)}{calc.price_per_m2 ? <span className="text-slateMuted text-xs font-semibold"> · {calc.price_per_m2} Kč/m²</span> : null}</span>
+                </div>
+              </div>
+            </Section>
+          )}
+
+          {a.market_check && <Section title="Reality check (trh)">{a.market_check}</Section>}
+
+          {a.written_estimate && (
+            <Section title="Písemný odhad s podmínkou (daleká zakázka)">
+              <p className="whitespace-pre-wrap text-ink rounded-xl bg-white border border-line p-3">{a.written_estimate}</p>
+              <button data-testid="ai-use-estimate" onClick={() => onUseMessage(a.written_estimate)} className="mt-2 inline-flex items-center gap-1.5 rounded-pill bg-white border border-line text-ink px-3 py-1.5 text-xs font-display font-semibold hover:bg-mist transition-colors"><Mail className="w-3.5 h-3.5" /> Použít v e-mailu</button>
+            </Section>
           )}
 
           {a.photo_findings && a.photos_used > 0 && <Section title={`Z fotek (${a.photos_used})`}>{a.photo_findings}</Section>}

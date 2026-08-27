@@ -673,9 +673,16 @@ class TestComposeEmail:
 _FAKE_JSON = (
     '{"summary":"Zarostlá fasáda severní strany.","surface":"fasáda","difficulty":3,'
     '"estimated_hours":"4-6 h","estimated_price_czk":{"min":6000,"max":9000},'
+    '"calculation":{"area_m2":100,"area_source":"klient uvedl 100","coefficients":{"zaneseni":1.15,"pristup":1.2,"povrch":1.15},'
+    '"line_items":[{"nazev":"Čištění fasády","mnozstvi":100,"jednotka":"m2","hodiny":6.6}],'
+    '"labor_hours":7.4,"workers":2,"travel_km_one_way":10,'
+    '"materials":[{"nazev":"algicid","kc":600}],'
+    '"costs":{"mzdy":1480,"nafta":84,"material":600,"externi":0,"celkem":2164},'
+    '"margin_pct":55,"price_czk":4850,"price_per_m2":48},'
     '"needed":{"equipment":["vysokotlaký čistič"],"chemicals":["biocid"],"access":"žebřík","crew":"2"},'
     '"risks":["práce ve výšce"],"recommended_steps":["namočit","otryskat","opláchnout"],'
-    '"photo_findings":"zelené řasy v dolní části","customer_message":"Dobrý den, rádi se u Vás zastavíme — posudek zdarma.","confidence":"medium"}'
+    '"photo_findings":"zelené řasy v dolní části","market_check":"v pásmu trhu",'
+    '"customer_message":"Dobrý den, rádi se u Vás zastavíme — posudek zdarma.","written_estimate":"","confidence":"medium"}'
 )
 
 
@@ -707,6 +714,9 @@ class TestAIAnalysis:
         assert r.status_code == 200, r.text
         a = r.json()
         assert a["surface"] == "fasáda" and a["estimated_price_czk"]["max"] == 9000
+        # the itemized calculation passes through and is stored (contract)
+        assert a["calculation"]["price_czk"] == 4850 and a["calculation"]["costs"]["celkem"] == 2164
+        assert a["market_check"] == "v pásmu trhu"
         assert a["cached"] is False and a["input_tokens"] == 1200
         # cost = 1200/1e6*1.0 + 300/1e6*5.0
         assert abs(a["cost_usd"] - 0.0027) < 1e-6
