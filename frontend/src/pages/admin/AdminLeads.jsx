@@ -325,8 +325,8 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
   const [f, setF] = useState(() => leadToForm(lead));
   const [saving, setSaving] = useState(false);
   const [emailing, setEmailing] = useState(false);
-  const [emailInit, setEmailInit] = useState({ subject: "", message: "" });
-  const openEmail = (init) => { setEmailInit(init || { subject: "", message: "" }); setEmailing(true); };
+  const [emailInit, setEmailInit] = useState({ subject: "", message: "", offer: null });
+  const openEmail = (init) => { setEmailInit({ subject: "", message: "", offer: null, ...(init || {}) }); setEmailing(true); };
   const set = (patch) => setF((s) => ({ ...s, ...patch }));
   useEffect(() => { setF(leadToForm(lead)); }, [lead]);
 
@@ -385,7 +385,12 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
       <AiAnalysis lead={lead}
         onAnalyzed={async () => { try { const r = await api.get(`/admin/leads/${lead.id}`); onSaved(r.data); } catch { /* ignore */ } }}
         onUsePrice={(v) => set({ estimated_price: String(v) })}
-        onUseMessage={(msg) => openEmail({ subject: "", message: msg })} />
+        onUseMessage={(msg) => openEmail({ subject: "", message: msg })}
+        onSendOffer={(offer) => openEmail({
+          subject: `Cenová nabídka — ${SERVICE_LABEL[lead.service] || "zakázka"}`,
+          message: `posílám cenovou nabídku. Rozpis najdete níže.\n\nNabídka je nezávazná — dejte vědět, jestli vám sedí, a domluvíme termín.`,
+          offer,
+        })} />
 
       <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
         <Info label="Vytvořeno" value={new Date(lead.created_at).toLocaleString("cs-CZ")} />
@@ -458,7 +463,7 @@ function LeadDrawer({ lead, onClose, onSaved, onDeleted }) {
       </div>
 
       {emailing && <EmailComposer lead={lead} onClose={() => setEmailing(false)}
-        initialSubject={emailInit.subject} initialMessage={emailInit.message}
+        initialSubject={emailInit.subject} initialMessage={emailInit.message} initialOffer={emailInit.offer}
         onSent={async () => { try { const r = await api.get(`/admin/leads/${lead.id}`); onSaved(r.data); } catch { /* ignore */ } }} />}
     </Drawer>
   );
@@ -490,7 +495,7 @@ function NumField({ label, value, onChange, suffix, step = "1", w = "w-24" }) {
 }
 
 /* Live, editable normohodinová kalkulace — recomputes deterministically client-side. */
-function CalcEditor({ calc, lead, priceRange, onUsePrice }) {
+function CalcEditor({ calc, lead, priceRange, onUsePrice, onSendOffer }) {
   const seedCleaning = calc.cleaning_hours != null
     ? Number(calc.cleaning_hours)
     : (calc.line_items?.reduce((s, li) => s + (Number(li.hodiny) || 0), 0) || Number(calc.labor_hours) || 0);
@@ -557,14 +562,26 @@ function CalcEditor({ calc, lead, priceRange, onUsePrice }) {
             {perM2 ? <span className="text-slateMuted text-xs font-semibold"> · {perM2} Kč/m²</span> : null}
             {priceRange && (priceRange.min || priceRange.max) ? <span className="block text-[11px] text-slateMuted">AI odhad: {Number(priceRange.min || 0).toLocaleString("cs-CZ")}–{Number(priceRange.max || 0).toLocaleString("cs-CZ")} Kč</span> : null}
           </div>
-          <button data-testid="calc-use-price" onClick={() => onUsePrice(price)} className="inline-flex items-center gap-1.5 rounded-pill bg-blue text-white px-4 py-2 text-xs font-display font-semibold shadow-water hover:bg-ink transition-colors whitespace-nowrap">Vyplnit odhad →</button>
+          <div className="flex items-center gap-2">
+            <button data-testid="calc-use-price" onClick={() => onUsePrice(price)} className="inline-flex items-center gap-1.5 rounded-pill bg-white border border-line text-ink px-3 py-2 text-xs font-display font-semibold hover:bg-mist transition-colors whitespace-nowrap">Vyplnit odhad</button>
+            {onSendOffer && (
+              <button data-testid="calc-send-offer" onClick={() => onSendOffer({
+                items: [
+                  { nazev: `Vysokotlaké čištění${area ? ` — ${area} m²` : ""}`, kc: price },
+                  ...materials.filter((m) => (m.nazev || "").trim()).map((m) => ({ nazev: m.nazev, kc: n(m.kc) })),
+                ],
+                total: price,
+                note: "Cena je konečná (nejsme plátci DPH) a platí, pokud stav odpovídá fotkám — případný rozdíl odsouhlasíme před zahájením.",
+              })} className="inline-flex items-center gap-1.5 rounded-pill bg-blue text-white px-4 py-2 text-xs font-display font-semibold shadow-water hover:bg-ink transition-colors whitespace-nowrap">Poslat nabídku →</button>
+            )}
+          </div>
         </div>
       </div>
     </Section>
   );
 }
 
-function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
+function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage, onSendOffer }) {
   const [a, setA] = useState(lead.ai_analysis || null);
   const [loading, setLoading] = useState(false);
   useEffect(() => { setA(lead.ai_analysis || null); }, [lead.id, lead.ai_analysis]);
@@ -612,7 +629,7 @@ function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
           </div>
 
           {calc ? (
-            <CalcEditor calc={calc} lead={lead} priceRange={price} onUsePrice={onUsePrice} />
+            <CalcEditor calc={calc} lead={lead} priceRange={price} onUsePrice={onUsePrice} onSendOffer={onSendOffer} />
           ) : price && (price.min || price.max) ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white border border-line px-4 py-2.5">
               <span className="text-slateMuted text-xs">Odhad ceny (interní)</span>

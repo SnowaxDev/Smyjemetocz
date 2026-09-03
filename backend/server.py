@@ -48,7 +48,7 @@ BUSINESS_ICO = os.environ.get('BUSINESS_ICO', '24889229')
 ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 ANTHROPIC_MODEL = os.environ.get('ANTHROPIC_MODEL', 'claude-haiku-4-5-20251001')
 AI_MAX_PHOTOS = int(os.environ.get('AI_MAX_PHOTOS', '3'))     # kolik fotek poslat do vision
-AI_MAX_TOKENS = int(os.environ.get('AI_MAX_TOKENS', '1400'))  # strop výstupu (náklad)
+AI_MAX_TOKENS = int(os.environ.get('AI_MAX_TOKENS', '4000'))  # strop výstupu (musí se vejít celý JSON)
 # Ceny za 1M tokenů (USD) — přenastavitelné podle modelu; slouží jen pro odhad nákladu.
 AI_PRICE_IN = float(os.environ.get('AI_PRICE_IN', '1.0'))
 AI_PRICE_OUT = float(os.environ.get('AI_PRICE_OUT', '5.0'))
@@ -399,10 +399,19 @@ class ClientBookingCreate(BaseModel):
     message: Optional[str] = Field(default=None, max_length=2000)
 
 
+class OfferItem(BaseModel):
+    nazev: str = Field(..., min_length=1, max_length=160)
+    kc: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+
+
 class ComposeEmail(BaseModel):
-    """Custom e-mail to a customer, with optional CTA + review buttons."""
+    """Custom e-mail to a customer, with optional CTA, review buttons and an
+    itemized price offer."""
     subject: str = Field(..., min_length=1, max_length=200)
     message: str = Field(..., min_length=1, max_length=8000)
+    offer_items: Optional[List[OfferItem]] = None
+    offer_total_czk: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    offer_note: Optional[str] = Field(default=None, max_length=1000)
     cta_label: Optional[str] = Field(default=None, max_length=60)
     cta_url: Optional[str] = Field(default=None, max_length=500)
     review_google: Optional[str] = Field(default=None, max_length=500)
@@ -600,8 +609,43 @@ def render_confirmation_html(lead: Lead) -> str:
     return _email_shell(inner)
 
 
+def _kc(v) -> str:
+    if v is None or v == "":
+        return "—"
+    try:
+        return f"{int(v):,}".replace(",", " ") + " Kč"
+    except Exception:
+        return html.escape(str(v))
+
+
+def _offer_table(items, total, note) -> str:
+    """Itemized price offer block (SeknuTo-style quote) for the customer e-mail."""
+    if not items and total is None:
+        return ""
+    rows = "".join(
+        '<tr>'
+        f'<td style="padding:9px 0;border-bottom:1px solid #E1EAF0;color:#0A1F33;font-size:14px">{html.escape(str(i.get("nazev", "")))}</td>'
+        f'<td style="padding:9px 0;border-bottom:1px solid #E1EAF0;color:#0A1F33;font-size:14px;text-align:right;white-space:nowrap">{_kc(i.get("kc"))}</td>'
+        '</tr>'
+        for i in (items or [])
+    )
+    total_row = (
+        '<tr>'
+        '<td style="padding:14px 0 0;font-family:Montserrat,Arial,sans-serif;font-weight:800;font-size:15px;color:#0A1F33">Celkem</td>'
+        f'<td style="padding:14px 0 0;text-align:right;font-family:Montserrat,Arial,sans-serif;font-weight:800;font-size:19px;color:#0099DB;white-space:nowrap">{_kc(total)}</td>'
+        '</tr>'
+    ) if total is not None else ""
+    note_html = (f'<p style="margin:14px 0 0;color:#5D7488;font-size:12.5px;line-height:1.6">{html.escape(note)}</p>') if note else ""
+    return (
+        '<div style="margin-top:22px;background:#F3F7FA;border:1px solid #E1EAF0;border-radius:14px;padding:18px 20px">'
+        '<div style="font-family:Montserrat,Arial,sans-serif;font-size:12px;color:#0099DB;letter-spacing:.5px;font-weight:800">CENOVÁ NABÍDKA</div>'
+        f'<table style="width:100%;border-collapse:collapse;margin-top:10px">{rows}{total_row}</table>{note_html}</div>'
+    )
+
+
 def render_compose_html(lead: dict, subject: str, message: str, cta_label=None, cta_url=None,
-                        review_google=None, review_seznam=None) -> str:
+                        review_google=None, review_seznam=None,
+                        offer_items=None, offer_total=None, offer_note=None) -> str:
     """Branded custom e-mail: free-text body + optional CTA and review buttons."""
     safe_name = html.escape(lead.get("name") or "")
     body_html = html.escape(message).replace("\n", "<br>")
@@ -632,6 +676,7 @@ def render_compose_html(lead: dict, subject: str, message: str, cta_label=None, 
         + '<div style="padding:28px 34px;color:#0A1F33;font-size:15px;line-height:1.6">'
         + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
         + f'<p style="margin:0 0 8px;line-height:1.6">{body_html}</p>'
+        + _offer_table(offer_items, offer_total, offer_note)
         + buttons + info
         + '</div>'
         + _brand_footer()
@@ -897,6 +942,36 @@ def data_uri_to_image_block(uri: str):
     return {"type": "image", "source": {"type": "base64", "media_type": m.group(1), "data": m.group(2)}}
 
 
+def repair_truncated_json(t: str) -> str:
+    """Best-effort close of a JSON object cut off by the output-token limit:
+    close a dangling string, drop the trailing partial key/value, then close
+    every still-open bracket."""
+    stack, in_str, esc = [], False, False
+    for ch in t:
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            stack.append(ch)
+        elif ch in "}]" and stack:
+            stack.pop()
+    if in_str:                       # cut mid-string -> close it
+        t += '"'
+    t = re.sub(r"[,:]\s*$", "", t.rstrip())
+    if t.rstrip().endswith(","):
+        t = t.rstrip()[:-1]
+    for ch in reversed(stack):
+        t += "}" if ch == "{" else "]"
+    return t
+
+
 def parse_ai_json(text: str):
     if not text:
         return None
@@ -912,6 +987,12 @@ def parse_ai_json(text: str):
     if a != -1 and b > a:
         try:
             return json.loads(t[a:b + 1])
+        except Exception:
+            pass
+    # last resort: the model ran out of tokens mid-JSON
+    if a != -1:
+        try:
+            return json.loads(repair_truncated_json(t[a:]))
         except Exception:
             return None
     return None
@@ -1132,6 +1213,8 @@ async def admin_send_lead_email(lead_id: str, payload: ComposeEmail, admin=Depen
     html_out = render_compose_html(
         lead, payload.subject, payload.message, payload.cta_label, payload.cta_url,
         payload.review_google, payload.review_seznam,
+        offer_items=[i.model_dump() for i in (payload.offer_items or [])] or None,
+        offer_total=payload.offer_total_czk, offer_note=payload.offer_note,
     )
     if payload.preview:
         return {"html": html_out}
@@ -1182,7 +1265,12 @@ async def admin_analyze_lead(lead_id: str, force: bool = Query(False), admin=Dep
         logger.error(f"AI analyze failed: {e}")
         raise HTTPException(status_code=502, detail="AI analýza se nezdařila, zkuste to znovu.")
 
-    data = parse_ai_json(text) or {"summary": (text or "").strip()[:2000], "confidence": "low"}
+    data = parse_ai_json(text)
+    if not data:
+        # Never dump raw JSON into the panel — say what happened instead.
+        data = {"summary": "AI vrátila odpověď, kterou se nepodařilo načíst (nejspíš došel limit tokenů). "
+                           "Zkuste Přeanalyzovat, případně zvyšte AI_MAX_TOKENS.",
+                "confidence": "low", "raw_text": (text or "").strip()[:2000]}
     cost = round(in_tok / 1_000_000 * AI_PRICE_IN + out_tok / 1_000_000 * AI_PRICE_OUT, 4)
     analysis = {
         **data,

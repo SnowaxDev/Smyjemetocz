@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from "../../lib/api";
-import { X, Send, FlaskConical, Star } from "lucide-react";
+import { X, Send, FlaskConical, Star, Receipt } from "lucide-react";
 import { toast } from "sonner";
 
 const SERVICE_LABEL = {
@@ -20,9 +20,15 @@ const templates = (lead) => {
     { id: "visit", label: "📅 Termín prohlídky", status: "contacted",
       subject: "Termín bezplatného posudku",
       body: "rádi se u vás zastavíme na bezplatný posudek. Navrhuji termín [den a čas]. Vyhovuje vám? Stačí odpovědět." },
-    { id: "offer", label: "📐 Návrh realizace", status: "scheduled",
+    { id: "offer", label: "💰 Cenová nabídka", status: "scheduled", offer: true,
       subject: `Cenová nabídka — ${svc}`,
-      body: `na základě posudku posílám návrh:\n• rozsah: [popis]\n• cena: [X] Kč\n• termín: [kdy]\n\nNabídka je nezávazná — dejte vědět, jak chcete pokračovat.` },
+      body: `posílám cenovou nabídku na ${svc}. Rozpis najdete níže.\n\nNabídka je nezávazná — dejte vědět, jestli vám sedí, a domluvíme termín.` },
+    { id: "specs", label: "❓ Doplnit info",
+      subject: "Ještě pár detailů k vaší poptávce",
+      body: "děkujeme za poptávku. Abychom vám mohli dát přesnou cenu, potřebovali bychom upřesnit:\n\n• přibližná plocha (m²)\n• přístup k ploše (branka, schody, výška)\n• je na místě voda a elektřina?\n• jak dlouho je povrch nečištěný?\n\nStačí odpovědět na tento e-mail — díky!" },
+    { id: "photos", label: "📷 Poprosit o fotky",
+      subject: "Můžete poslat pár fotek?",
+      body: "děkujeme za poptávku. Abychom co nejpřesněji odhadli rozsah a cenu, pomohly by nám 2–3 fotky:\n\n• celkový záběr plochy\n• detail nejvíc zaneseného místa\n\nStačí je připojit do odpovědi na tento e-mail. Díky!" },
     { id: "confirm", label: "✅ Potvrzení termínu", status: "scheduled",
       subject: `Potvrzení termínu — ${svc}`,
       body: "potvrzuji termín [den a čas]. Přijedeme s vlastní technikou, stačí zajistit přístup k vodě a elektřině. Těšíme se!" },
@@ -33,7 +39,7 @@ const templates = (lead) => {
   ];
 };
 
-export default function EmailComposer({ lead, onClose, onSent, initialSubject = "", initialMessage = "" }) {
+export default function EmailComposer({ lead, onClose, onSent, initialSubject = "", initialMessage = "", initialOffer = null }) {
   const TPL = useMemo(() => templates(lead), [lead]);
   const [tplId, setTplId] = useState("custom");
   const [subject, setSubject] = useState(initialSubject);
@@ -47,6 +53,23 @@ export default function EmailComposer({ lead, onClose, onSent, initialSubject = 
   const [statusValue, setStatusValue] = useState(null);
   const [previewHtml, setPreviewHtml] = useState("");
   const [busy, setBusy] = useState(false);
+  const [offerOn, setOfferOn] = useState(!!(initialOffer && initialOffer.items));
+  const [offerItems, setOfferItems] = useState(initialOffer?.items || []);
+  const [offerTotal, setOfferTotal] = useState(initialOffer?.total ?? "");
+  const [offerNote, setOfferNote] = useState(initialOffer?.note || "");
+
+  // Seed the offer from the AI calculation (or the live-edited price) on the lead.
+  const offerFromCalc = () => {
+    const c = lead.ai_analysis?.calculation;
+    const svc = SERVICE_LABEL[lead.service] || "zakázka";
+    const label = `Vysokotlaké čištění — ${svc}${c?.area_m2 ? ` (${c.area_m2} m²)` : ""}`;
+    const total = lead.final_price || lead.estimated_price || c?.price_czk || "";
+    return {
+      items: [{ nazev: label, kc: total || "" }],
+      total: total || "",
+      note: "Cena je konečná (nejsme plátci DPH) a platí, pokud stav odpovídá fotkám — případný rozdíl odsouhlasíme před zahájením.",
+    };
+  };
 
   const applyTemplate = (t) => {
     setTplId(t.id);
@@ -55,7 +78,16 @@ export default function EmailComposer({ lead, onClose, onSent, initialSubject = 
     setWithReview(!!t.review);
     setStatusValue(t.status || null);
     setChangeStatus(!!t.status);
+    if (t.offer) {
+      const o = offerFromCalc();
+      setOfferOn(true);
+      if (!offerItems.length) { setOfferItems(o.items); setOfferTotal(o.total); setOfferNote(o.note); }
+    } else {
+      setOfferOn(false);
+    }
   };
+
+  const setItem = (i, patch) => setOfferItems((arr) => arr.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   useEffect(() => { set(LS.g, reviewGoogle); }, [reviewGoogle]);
   useEffect(() => { set(LS.s, reviewSeznam); }, [reviewSeznam]);
@@ -66,6 +98,12 @@ export default function EmailComposer({ lead, onClose, onSent, initialSubject = 
     cta_url: ctaUrl.trim() || null,
     review_google: withReview ? (reviewGoogle.trim() || null) : null,
     review_seznam: withReview ? (reviewSeznam.trim() || null) : null,
+    offer_items: offerOn
+      ? offerItems.filter((i) => (i.nazev || "").trim())
+          .map((i) => ({ nazev: i.nazev.trim(), kc: i.kc === "" || i.kc == null ? null : Number(i.kc) }))
+      : null,
+    offer_total_czk: offerOn && offerTotal !== "" && offerTotal != null ? Number(offerTotal) : null,
+    offer_note: offerOn ? (offerNote.trim() || null) : null,
   });
 
   // Live preview (debounced) — exactly what will be sent.
@@ -81,7 +119,7 @@ export default function EmailComposer({ lead, onClose, onSent, initialSubject = 
     }, 450);
     return () => clearTimeout(debounce.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subject, message, ctaLabel, ctaUrl, withReview, reviewGoogle, reviewSeznam]);
+  }, [subject, message, ctaLabel, ctaUrl, withReview, reviewGoogle, reviewSeznam, offerOn, offerItems, offerTotal, offerNote]);
 
   const send = async () => {
     if (!subject.trim() || !message.trim()) { toast.error("Vyplňte předmět i zprávu."); return; }
@@ -155,6 +193,35 @@ export default function EmailComposer({ lead, onClose, onSent, initialSubject = 
               <input className={inputCls} value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} placeholder="Tlačítko (text)" />
               <input className={inputCls} value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} placeholder="Odkaz tlačítka" />
             </div>
+
+            <label className="mt-3 flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={offerOn} onChange={(e) => { setOfferOn(e.target.checked); if (e.target.checked && !offerItems.length) { const o = offerFromCalc(); setOfferItems(o.items); setOfferTotal(o.total); setOfferNote(o.note); } }} className="accent-blue w-4 h-4" />
+              <Receipt className="w-4 h-4 text-blue" /> Přiložit cenovou nabídku (položky)
+            </label>
+            {offerOn && (
+              <div className="mt-2 rounded-2xl border border-line bg-mist/40 p-3" data-testid="offer-editor">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-display font-semibold text-slateMuted uppercase">Položky</span>
+                  <button type="button" onClick={() => setOfferItems([...offerItems, { nazev: "", kc: "" }])} className="text-blue text-xs font-display font-semibold hover:underline">+ položka</button>
+                </div>
+                {offerItems.map((it, i) => (
+                  <div key={i} className="flex items-center gap-2 mb-1">
+                    <input value={it.nazev} onChange={(e) => setItem(i, { nazev: e.target.value })} placeholder="název položky"
+                      className="flex-1 rounded-lg border border-line bg-white px-2 py-1 text-sm outline-none focus:border-blue" />
+                    <input type="number" step="50" value={it.kc ?? ""} onChange={(e) => setItem(i, { kc: e.target.value })} placeholder="Kč"
+                      className="w-24 rounded-lg border border-line bg-white px-2 py-1 text-right text-sm outline-none focus:border-blue" />
+                    <button type="button" onClick={() => setOfferItems(offerItems.filter((_, j) => j !== i))} className="text-slateMuted hover:text-red-600" aria-label="Odebrat"><X className="w-4 h-4" /></button>
+                  </div>
+                ))}
+                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-line">
+                  <span className="flex-1 text-sm font-display font-semibold text-ink">Celkem</span>
+                  <input type="number" step="50" value={offerTotal ?? ""} onChange={(e) => setOfferTotal(e.target.value)} placeholder="Kč"
+                    className="w-24 rounded-lg border border-line bg-white px-2 py-1 text-right text-sm font-semibold outline-none focus:border-blue" />
+                </div>
+                <input value={offerNote} onChange={(e) => setOfferNote(e.target.value)} placeholder="poznámka pod nabídku (platnost, podmínky…)"
+                  className="w-full mt-2 rounded-lg border border-line bg-white px-2 py-1 text-xs outline-none focus:border-blue" />
+              </div>
+            )}
 
             <label className="mt-3 flex items-center gap-2 text-sm cursor-pointer">
               <input type="checkbox" checked={withReview} onChange={(e) => setWithReview(e.target.checked)} className="accent-blue w-4 h-4" />

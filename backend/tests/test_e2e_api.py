@@ -635,6 +635,20 @@ class TestComposeEmail:
         }, headers=auth(admin_token)).json()
         assert "Ohodnotit na Googlu" in r["html"] and "g.page/r/xyz" in r["html"]
 
+    def test_preview_renders_itemized_offer(self, client, admin_token):
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420781000009")).json()["id"]
+        r = client.post(f"/api/admin/leads/{lid}/email", json={
+            "subject": "Cenová nabídka", "message": "Posílám nabídku.",
+            "offer_items": [{"nazev": "Čištění dlažby 100 m²", "kc": 7000},
+                            {"nazev": "Zapískování spár", "kc": 2000}],
+            "offer_total_czk": 9000, "offer_note": "Cena platí, pokud stav odpovídá fotkám.",
+            "preview": True,
+        }, headers=auth(admin_token)).json()
+        html = r["html"].replace(" ", " ")  # prices use non-breaking spaces
+        assert "CENOVÁ NABÍDKA" in html and "Zapískování spár" in html
+        assert "9 000 Kč" in html and "Celkem" in html
+        assert "odpovídá fotkám" in html
+
     def test_email_requires_auth(self, client):
         assert client.post("/api/admin/leads/x/email", json={"subject": "a", "message": "b"}).status_code == 401
 
@@ -728,12 +742,33 @@ class TestAIAnalysis:
         r3 = client.post(f"/api/admin/leads/{lid}/analyze", params={"force": "true"}, headers=auth(admin_token))
         assert r3.json()["cached"] is False and len(calls) == 2
 
-    def test_analyze_bad_json_falls_back_to_summary(self, client, admin_token, monkeypatch):
+    def test_analyze_bad_json_reports_instead_of_dumping_raw(self, client, admin_token, monkeypatch):
         monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "test-key")
         monkeypatch.setattr(server, "anthropic_complete", lambda s, c: ("není to json, jen text", 10, 5, "m"))
         lid = client.post("/api/lead", json=wizard_payload(phone="+420790000003")).json()["id"]
         a = client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token)).json()
-        assert "není to json" in a["summary"] and a["confidence"] == "low"
+        # the panel must not show raw model output as the summary
+        assert a["confidence"] == "low"
+        assert "nepodařilo načíst" in a["summary"] and "není to json" in a["raw_text"]
+
+    def test_analyze_recovers_truncated_json(self, client, admin_token, monkeypatch):
+        """The real bug: the model hit max_tokens and the JSON was cut mid-string."""
+        truncated = (
+            '{"summary":"Zámková dlažba 100 m2.","surface":"dlažba","difficulty":2,'
+            '"calculation":{"area_m2":100,"cleaning_hours":4.6,"travel_hours":0.8,'
+            '"labor_hours":5.4,"workers":1,"travel_km_one_way":20,'
+            '"costs":{"mzdy":1080,"nafta":168,"material":0,"externi":0,"celkem":1248},'
+            '"margin_pct":55,"price_czk":2800},'
+            '"photo_findings":"Na fotkách vidět: betonová dlažba se středním zanesením, bez vi'
+        )
+        monkeypatch.setattr(server, "ANTHROPIC_API_KEY", "test-key")
+        monkeypatch.setattr(server, "anthropic_complete", lambda s, c: (truncated, 6498, 1287, "m"))
+        lid = client.post("/api/lead", json=wizard_payload(phone="+420790000006")).json()["id"]
+        a = client.post(f"/api/admin/leads/{lid}/analyze", headers=auth(admin_token)).json()
+        assert a["surface"] == "dlažba"                       # parsed, not dumped
+        assert a["calculation"]["travel_hours"] == 0.8
+        assert a["calculation"]["costs"]["celkem"] == 1248
+        assert "raw_text" not in a
 
     def test_analyze_upstream_error_502(self, client, admin_token, monkeypatch):
         def boom(s, c): raise RuntimeError("api down")
