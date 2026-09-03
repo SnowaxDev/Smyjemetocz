@@ -675,7 +675,7 @@ _FAKE_JSON = (
     '"estimated_hours":"4-6 h","estimated_price_czk":{"min":6000,"max":9000},'
     '"calculation":{"area_m2":100,"area_source":"klient uvedl 100","coefficients":{"zaneseni":1.15,"pristup":1.2,"povrch":1.15},'
     '"line_items":[{"nazev":"Čištění fasády","mnozstvi":100,"jednotka":"m2","hodiny":6.6}],'
-    '"labor_hours":7.4,"workers":2,"travel_km_one_way":10,'
+    '"cleaning_hours":6.6,"travel_hours":0.8,"labor_hours":7.4,"workers":2,"travel_km_one_way":10,'
     '"materials":[{"nazev":"algicid","kc":600}],'
     '"costs":{"mzdy":1480,"nafta":84,"material":600,"externi":0,"celkem":2164},'
     '"margin_pct":55,"price_czk":4850,"price_per_m2":48},'

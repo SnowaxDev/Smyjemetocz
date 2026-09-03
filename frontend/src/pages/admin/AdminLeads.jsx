@@ -7,6 +7,29 @@ import {
 } from "../../components/ui/select";
 import { toast, Toaster } from "sonner";
 import EmailComposer from "./EmailComposer";
+import { CITIES } from "../../data/cities";
+
+// Firma vždy vyjíždí z Dvora Králové nad Labem — dojezd počítáme odtud.
+const DK_ORIGIN = CITIES.find((c) => c.slug === "dvur-kralove-nad-labem") || { lat: 50.4322, lng: 15.8145 };
+function haversineKm(a, b) {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+// Road distance from Dvůr Králové to a job city (great-circle × 1.3 road factor).
+function roadKmFromDK(cityName) {
+  if (!cityName) return null;
+  const c = CITIES.find((x) => x.name.toLowerCase() === String(cityName).trim().toLowerCase());
+  if (!c || c.slug === "dvur-kralove-nad-labem") return c ? 3 : null;
+  return Math.max(3, Math.round(haversineKm(DK_ORIGIN, c) * 1.3));
+}
+const round1 = (x) => Math.round((Number(x) || 0) * 10) / 10;
+const roundUpPrice = (x) => {
+  if (!isFinite(x) || x <= 0) return 0;
+  const step = x <= 10000 ? 50 : 250;
+  return Math.ceil(x / step) * step;
+};
 
 const STATUS_OPTS = [
   { value: "all", label: "Vše" },
@@ -453,6 +476,94 @@ function Section({ title, children }) {
     </div>
   );
 }
+function NumField({ label, value, onChange, suffix, step = "1", w = "w-24" }) {
+  return (
+    <label className="flex items-center justify-between gap-2 text-sm">
+      <span className="text-slateMuted">{label}</span>
+      <span className="inline-flex items-center gap-1">
+        <input type="number" step={step} value={value} onChange={(e) => onChange(e.target.value)}
+          className={`${w} rounded-lg border border-line bg-white px-2 py-1 text-right text-sm outline-none focus:border-blue`} />
+        {suffix && <span className="text-slateMuted text-xs w-8">{suffix}</span>}
+      </span>
+    </label>
+  );
+}
+
+/* Live, editable normohodinová kalkulace — recomputes deterministically client-side. */
+function CalcEditor({ calc, lead, priceRange, onUsePrice }) {
+  const seedCleaning = calc.cleaning_hours != null
+    ? Number(calc.cleaning_hours)
+    : (calc.line_items?.reduce((s, li) => s + (Number(li.hodiny) || 0), 0) || Number(calc.labor_hours) || 0);
+  const seedKm = roadKmFromDK(lead.city) ?? Number(calc.travel_km_one_way) ?? 0;
+  const [area, setArea] = useState(Number(calc.area_m2) || 0);
+  const [cleaning, setCleaning] = useState(round1(seedCleaning));
+  const [km, setKm] = useState(seedKm);
+  const [speed, setSpeed] = useState(50);
+  const [workers, setWorkers] = useState(Number(calc.workers) || 1);
+  const [wage, setWage] = useState(200);
+  const [margin, setMargin] = useState(Number(calc.margin_pct) || 55);
+  const [externi, setExterni] = useState(Number(calc.costs?.externi) || 0);
+  const [materials, setMaterials] = useState((calc.materials || []).map((m) => ({ nazev: m.nazev || "", kc: Number(m.kc) || 0 })));
+
+  const n = (v) => Number(v) || 0;
+  const travelH = round1((n(km) / (n(speed) || 50)) * 2 * (n(workers) || 1));
+  const chod = round1(n(cleaning) + travelH);
+  const mzdy = Math.round(chod * n(wage));
+  const nafta = Math.round(n(km) * 2 * 0.1 * 42);
+  const materialSum = materials.reduce((s, m) => s + n(m.kc), 0);
+  const naklady = mzdy + nafta + materialSum + n(externi);
+  const price = roundUpPrice(naklady / (1 - n(margin) / 100));
+  const perM2 = area ? Math.round((price / n(area)) * 10) / 10 : 0;
+
+  return (
+    <Section title="Kalkulace (živá — uprav a cena se přepočítá)">
+      <div className="rounded-xl bg-white border border-line p-4 space-y-2.5" data-testid="calc-editor">
+        <div className="grid sm:grid-cols-2 gap-x-5 gap-y-2">
+          <NumField label="Plocha" value={area} onChange={setArea} suffix="m²" />
+          <NumField label="Hodiny čištění" value={cleaning} onChange={setCleaning} suffix="h" step="0.5" />
+          <NumField label="Dojezd (ze Dvora Král.)" value={km} onChange={setKm} suffix="km" />
+          <NumField label="Rychlost" value={speed} onChange={setSpeed} suffix="km/h" />
+          <NumField label="Počet lidí" value={workers} onChange={setWorkers} />
+          <NumField label="Mzda" value={wage} onChange={setWage} suffix="Kč/h" step="10" />
+          <NumField label="Marže" value={margin} onChange={setMargin} suffix="%" />
+          <NumField label="Externí (agregát…)" value={externi} onChange={setExterni} suffix="Kč" step="100" />
+        </div>
+
+        <div className="pt-2 border-t border-line">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs font-display font-semibold text-slateMuted uppercase">Materiál</span>
+            <button onClick={() => setMaterials([...materials, { nazev: "", kc: 0 }])} className="text-blue text-xs font-display font-semibold hover:underline">+ přidat</button>
+          </div>
+          {materials.length === 0 && <p className="text-xs text-slateMuted">Bez materiálu.</p>}
+          {materials.map((m, i) => (
+            <div key={i} className="flex items-center gap-2 mb-1">
+              <input value={m.nazev} placeholder="název (písek, algicid…)" onChange={(e) => { const c = [...materials]; c[i] = { ...c[i], nazev: e.target.value }; setMaterials(c); }}
+                className="flex-1 rounded-lg border border-line bg-white px-2 py-1 text-sm outline-none focus:border-blue" />
+              <input type="number" step="50" value={m.kc} onChange={(e) => { const c = [...materials]; c[i] = { ...c[i], kc: e.target.value }; setMaterials(c); }}
+                className="w-24 rounded-lg border border-line bg-white px-2 py-1 text-right text-sm outline-none focus:border-blue" />
+              <button onClick={() => setMaterials(materials.filter((_, j) => j !== i))} className="text-slateMuted hover:text-red-600" aria-label="Odebrat"><X className="w-4 h-4" /></button>
+            </div>
+          ))}
+        </div>
+
+        <div className="pt-2 border-t border-line text-sm text-slateMuted space-y-1">
+          <p>Přejezd: <b className="text-ink">{travelH} h</b> (tam i zpět × {workers} {n(workers) === 1 ? "člověk" : "lidi"}) · čhod celkem: <b className="text-ink">{chod}</b></p>
+          <p>Náklady: mzdy {fmtCZK(mzdy)} · nafta {fmtCZK(nafta)} · materiál {fmtCZK(materialSum)}{externi ? ` · externí ${fmtCZK(externi)}` : ""} = <b className="text-ink">{fmtCZK(naklady)}</b></p>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-line gap-3">
+          <div>
+            <span className="font-display font-black text-ink text-lg">{fmtCZK(price)}</span>
+            {perM2 ? <span className="text-slateMuted text-xs font-semibold"> · {perM2} Kč/m²</span> : null}
+            {priceRange && (priceRange.min || priceRange.max) ? <span className="block text-[11px] text-slateMuted">AI odhad: {Number(priceRange.min || 0).toLocaleString("cs-CZ")}–{Number(priceRange.max || 0).toLocaleString("cs-CZ")} Kč</span> : null}
+          </div>
+          <button data-testid="calc-use-price" onClick={() => onUsePrice(price)} className="inline-flex items-center gap-1.5 rounded-pill bg-blue text-white px-4 py-2 text-xs font-display font-semibold shadow-water hover:bg-ink transition-colors whitespace-nowrap">Vyplnit odhad →</button>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
   const [a, setA] = useState(lead.ai_analysis || null);
   const [loading, setLoading] = useState(false);
@@ -500,45 +611,15 @@ function AiAnalysis({ lead, onAnalyzed, onUsePrice, onUseMessage }) {
             {a.confidence && <span className={`inline-flex items-center rounded-pill text-xs font-display font-semibold px-2.5 py-1 ${conf}`}>jistota: {a.confidence}</span>}
           </div>
 
-          {price && (price.min || price.max) && (
+          {calc ? (
+            <CalcEditor calc={calc} lead={lead} priceRange={price} onUsePrice={onUsePrice} />
+          ) : price && (price.min || price.max) ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white border border-line px-4 py-2.5">
               <span className="text-slateMuted text-xs">Odhad ceny (interní)</span>
               <span className="font-display font-bold text-ink">{Number(price.min || 0).toLocaleString("cs-CZ")} – {Number(price.max || 0).toLocaleString("cs-CZ")} Kč</span>
-              <button data-testid="ai-use-price" onClick={() => onUsePrice(calc?.price_czk || price.min || price.max)} className="ml-auto text-blue text-xs font-display font-semibold hover:underline">Vyplnit odhad →</button>
+              <button data-testid="ai-use-price" onClick={() => onUsePrice(price.min || price.max)} className="ml-auto text-blue text-xs font-display font-semibold hover:underline">Vyplnit odhad →</button>
             </div>
-          )}
-
-          {calc && (
-            <Section title="Kalkulace (normohodinová)">
-              <div className="rounded-xl bg-white border border-line p-3 space-y-2 text-[13px]" data-testid="ai-calc">
-                {calc.area_m2 ? <p className="text-slateMuted">Plocha: <b className="text-ink">{calc.area_m2} m²</b>{calc.area_source ? ` · ${calc.area_source}` : ""}</p> : null}
-                {calc.coefficients && <p className="text-slateMuted">Koeficienty: zanesení {calc.coefficients.zaneseni} · přístup {calc.coefficients.pristup} · povrch {calc.coefficients.povrch}</p>}
-                {calc.line_items?.length > 0 && (
-                  <ul className="space-y-0.5">
-                    {calc.line_items.map((li, i) => (
-                      <li key={i} className="flex justify-between gap-3">
-                        <span className="text-ink">{li.nazev}{li.mnozstvi ? ` (${li.mnozstvi} ${li.jednotka || ""})` : ""}</span>
-                        <span className="text-slateMuted whitespace-nowrap">{li.hodiny} h</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-slateMuted pt-2 border-t border-line">
-                  {calc.labor_hours ? <span>čhod: <b className="text-ink">{calc.labor_hours}</b></span> : null}
-                  {calc.workers ? <span>lidí: <b className="text-ink">{calc.workers}</b></span> : null}
-                  {calc.travel_km_one_way ? <span>dojezd: <b className="text-ink">{calc.travel_km_one_way} km</b></span> : null}
-                </div>
-                {calc.costs && (
-                  <p className="text-slateMuted">Náklady: mzdy {fmtCZK(calc.costs.mzdy)} · nafta {fmtCZK(calc.costs.nafta)} · materiál {fmtCZK(calc.costs.material)}{calc.costs.externi ? ` · externí ${fmtCZK(calc.costs.externi)}` : ""} = <b className="text-ink">{fmtCZK(calc.costs.celkem)}</b></p>
-                )}
-                {calc.materials?.length > 0 && <p className="text-slateMuted">Materiál: {calc.materials.map((m) => `${m.nazev} ${fmtCZK(m.kc)}`).join(" · ")}</p>}
-                <div className="flex items-center justify-between pt-2 border-t border-line">
-                  <span className="text-slateMuted">Marže {calc.margin_pct}%</span>
-                  <span className="font-display font-black text-ink text-base">{fmtCZK(calc.price_czk)}{calc.price_per_m2 ? <span className="text-slateMuted text-xs font-semibold"> · {calc.price_per_m2} Kč/m²</span> : null}</span>
-                </div>
-              </div>
-            </Section>
-          )}
+          ) : null}
 
           {a.market_check && <Section title="Reality check (trh)">{a.market_check}</Section>}
 

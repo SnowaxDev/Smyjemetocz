@@ -496,34 +496,44 @@ def render_lead_email_html(lead: Lead) -> str:
 
 
 def _brand_header(title: str, subtitle: str = "") -> str:
-    sub = f'<p style="margin:6px 0 0;color:rgba(255,255,255,0.92);font-size:14px">{html.escape(subtitle)}</p>' if subtitle else ""
+    sub = (f'<p style="margin:8px 0 0;color:rgba(255,255,255,0.92);font-size:14px;'
+           f'line-height:1.5">{html.escape(subtitle)}</p>') if subtitle else ""
     return (
-        '<div style="background:linear-gradient(135deg,#0099DB,#22D3EE);padding:26px 28px;color:#fff">'
-        '<div style="font-family:Montserrat,Arial,sans-serif;font-weight:800;font-size:15px;letter-spacing:.3px">'
-        'smyjemeto<span style="color:#0A1F33">.cz</span>'
-        '<span style="font-weight:600;opacity:.85"> · vysokotlaké čištění</span></div>'
-        f'<h2 style="margin:12px 0 0;font-family:Montserrat,Arial,sans-serif;font-size:22px">{html.escape(title)}</h2>{sub}</div>'
+        '<div style="background:linear-gradient(135deg,#0099DB 0%,#22D3EE 100%);padding:30px 34px 28px;color:#fff">'
+        '<div style="font-family:Montserrat,Arial,sans-serif;font-weight:800;font-size:15px;letter-spacing:.4px">'
+        '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;'
+        'margin-right:8px;vertical-align:middle;opacity:.9"></span>'
+        'smyjemeto<span style="opacity:.7">.cz</span>'
+        '<span style="font-weight:600;opacity:.8"> · vysokotlaké čištění</span></div>'
+        f'<h2 style="margin:16px 0 0;font-family:Montserrat,Arial,sans-serif;font-size:23px;'
+        f'font-weight:800;line-height:1.25">{html.escape(title)}</h2>{sub}</div>'
     )
 
 
 def _brand_footer() -> str:
     contact = []
     if BUSINESS_PHONE:
-        contact.append(f"Tel: {html.escape(BUSINESS_PHONE)}")
-    contact.append(html.escape(BUSINESS_EMAIL))
-    ico_line = f'<br>IČO: {html.escape(BUSINESS_ICO)}' if BUSINESS_ICO else ''
+        contact.append(f"📞 {html.escape(BUSINESS_PHONE)}")
+    contact.append(f"✉️ {html.escape(BUSINESS_EMAIL)}")
+    ico_line = f' · IČO {html.escape(BUSINESS_ICO)}' if BUSINESS_ICO else ''
     return (
-        '<div style="background:#0A1F33;padding:18px 28px;color:#E8EEF2;font-size:12px;line-height:1.7">'
-        '<b style="color:#fff">smyjemeto.cz</b> — vysokotlaké čištění<br>'
-        f'{html.escape(BRAND_REGION)}<br>{" · ".join(contact)}{ico_line}</div>'
+        '<div style="background:#0A1F33;padding:22px 34px;color:#AFC2D2;font-size:12px;line-height:1.8">'
+        '<div style="font-family:Montserrat,Arial,sans-serif;font-weight:800;font-size:14px;color:#fff">'
+        'smyjemeto.cz</div>'
+        '<div style="color:#7F96A9;margin-top:2px">Čistota bez starostí — smyjeme to za vás.</div>'
+        f'<div style="margin-top:10px">{html.escape(BRAND_REGION)}</div>'
+        f'<div style="margin-top:2px">{"  ·  ".join(contact)}{ico_line}</div>'
+        '</div>'
     )
 
 
 def _email_shell(inner: str) -> str:
     return (
-        '<div style="font-family:Inter,Arial,sans-serif;background:#E8EEF2;padding:28px">'
-        '<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:24px;overflow:hidden;'
-        f'box-shadow:0 6px 24px rgba(10,31,51,.08)">{inner}</div></div>'
+        '<div style="font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:#EEF3F6;padding:32px 16px">'
+        '<div style="max-width:600px;margin:0 auto;background:#fff;border-radius:20px;overflow:hidden;'
+        f'box-shadow:0 8px 30px rgba(10,31,51,.10)">{inner}</div>'
+        '<div style="max-width:600px;margin:14px auto 0;text-align:center;color:#8AA0B0;font-size:11px">'
+        'Tento e-mail vám přišel na základě vaší poptávky na smyjemeto.cz.</div></div>'
     )
 
 
@@ -549,7 +559,7 @@ def render_status_email_html(lead: dict, status: str) -> str:
     body = tpl["body"].format(service=html.escape(str(label)), date=date)
     inner = (
         _brand_header(tpl["title"])
-        + '<div style="padding:24px 28px;color:#0A1F33">'
+        + '<div style="padding:28px 34px;color:#0A1F33;font-size:15px;line-height:1.6">'
         + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
         + f'<p style="margin:0 0 4px">{body}</p></div>'
         + _brand_footer()
@@ -576,7 +586,7 @@ def render_confirmation_html(lead: Lead) -> str:
     )
     inner = (
         _brand_header("Děkujeme, ozveme se vám!", "Vaši nezávaznou poptávku jsme přijali.")
-        + '<div style="padding:24px 28px;color:#0A1F33">'
+        + '<div style="padding:28px 34px;color:#0A1F33;font-size:15px;line-height:1.6">'
         + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
         + '<p style="margin:0 0 14px">přijali jsme vaši poptávku. Do 24 hodin se vám ozveme s cenou a termínem bezplatného posudku.</p>'
         + '<table style="width:100%;border-collapse:collapse;background:#F3F7FA;border-radius:14px">'
@@ -619,7 +629,7 @@ def render_compose_html(lead: dict, subject: str, message: str, cta_label=None, 
     ) if rows_html else ""
     inner = (
         _brand_header(subject)
-        + '<div style="padding:24px 28px;color:#0A1F33">'
+        + '<div style="padding:28px 34px;color:#0A1F33;font-size:15px;line-height:1.6">'
         + f'<p style="margin:0 0 12px">Dobrý den{(" " + safe_name) if safe_name else ""},</p>'
         + f'<p style="margin:0 0 8px;line-height:1.6">{body_html}</p>'
         + buttons + info
@@ -839,10 +849,13 @@ příjezdová cesta/beton 30 · ploty 15 bm/h · zapískování spár 50 · impr
    K_zaneseni: lehké 1,0 · střední 1,15 · silné (hustý mech/lišejník/řasy) 1,3 · extrémní 1,5
    K_pristup: přízemí/rovina 1,0 · žebřík / 1. patro 1,2 · lešení / výška 1,4
    K_povrch: nový hladký 1,0 · starý porézní/drsný 1,15
-2) Člověkohodiny = součet h všech položek. Přejezd počítej jako PRÁCI: čas_přejezdu × počet_lidí.
-3) Náklady (Kč): mzdy = člověkohodiny × 200 · nafta = km × 2 × 0,10 × 42 (km = jednosměrně) · \
-materiál jako položky (zapískování písek+germicid ~20 Kč/m²; algicid/fungicid; impregnace) · \
-externí jen když NENÍ voda a elektřina na místě (cisterna/agregát), jinak 0. \
+2) Startovní adresa je VŽDY Dvůr Králové nad Labem (Fibichova 1294). `travel_km_one_way` = \
+vzdálenost odtud do místa zakázky po silnici (jednosměrně). Přejezd je PRÁCE i ČAS: \
+travel_hours = travel_km_one_way ÷ 50 × 2 (tam i zpět) × počet_lidí. \
+`labor_hours` = čištění (součet položek) + travel_hours.
+3) Náklady (Kč): mzdy = labor_hours × 200 (tj. včetně času v autě) · nafta = travel_km_one_way × 2 \
+× 0,10 × 42 · materiál jako položky (zapískování písek+germicid ~20 Kč/m²; algicid/fungicid; \
+impregnace) · externí jen když NENÍ voda a elektřina na místě (cisterna/agregát), jinak 0. \
 NÁKLADY = mzdy + nafta + materiál + externí.
 4) Cena = NÁKLADY ÷ (1 − marže). Marže default 0,55; +0,03 když dojezd >30 km; +0,05 při nízké \
 confidence. Zaokrouhli nahoru: ≤10 000 Kč na 50 Kč, >10 000 Kč na 250 Kč.
@@ -867,9 +880,10 @@ Vrať POUZE validní JSON (žádný markdown, žádné ```), přesně s poli:
 {"summary": "2-3 věty", "surface": "povrch", "difficulty": 1-5, "estimated_hours": "např. 4-6 h", \
 "estimated_price_czk": {"min": 0, "max": 0}, "calculation": {"area_m2": 0, "area_source": "", \
 "coefficients": {"zaneseni": 1.0, "pristup": 1.0, "povrch": 1.0}, "line_items": [{"nazev": "", \
-"mnozstvi": 0, "jednotka": "m2", "hodiny": 0}], "labor_hours": 0, "workers": 1, \
-"travel_km_one_way": 0, "materials": [{"nazev": "", "kc": 0}], "costs": {"mzdy": 0, "nafta": 0, \
-"material": 0, "externi": 0, "celkem": 0}, "margin_pct": 55, "price_czk": 0, "price_per_m2": 0}, \
+"mnozstvi": 0, "jednotka": "m2", "hodiny": 0}], "cleaning_hours": 0, "travel_hours": 0, \
+"labor_hours": 0, "workers": 1, "travel_km_one_way": 0, "materials": [{"nazev": "", "kc": 0}], \
+"costs": {"mzdy": 0, "nafta": 0, "material": 0, "externi": 0, "celkem": 0}, "margin_pct": 55, \
+"price_czk": 0, "price_per_m2": 0}, \
 "needed": {"equipment": [], "chemicals": [], "access": "", "crew": ""}, "risks": [], \
 "recommended_steps": [], "photo_findings": "co je na fotkách nebo 'bez fotek'", \
 "market_check": "interní srovnání s trhem", "customer_message": "zpráva zákazníkovi bez ceny", \
