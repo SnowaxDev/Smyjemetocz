@@ -11,6 +11,27 @@ const LS = { g: "smyjemeto_review_google", s: "smyjemeto_review_seznam", test: "
 const get = (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
 const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
+// Nabídka úkonů podle povrchu — základ, který se doplní o položky z AI rozboru.
+const SERVICE_SCOPE = {
+  fasada: ["Čištění fasády", "Ošetření proti řasám a plísním", "Impregnace fasády"],
+  dlazba: ["Čištění dlažby", "Vyplevelení a pročištění spár", "Zapískování spár", "Impregnace dlažby"],
+  strecha: ["Čištění střechy (mech, lišejník)", "Ošetření proti návratu porostu", "Impregnace krytiny"],
+  terasa: ["Šetrné čištění dřeva / WPC", "Oživení dřeva", "Olej nebo ochranný nátěr"],
+  cesta: ["Čištění příjezdové cesty", "Odstranění mastnoty a stop po pneumatikách", "Impregnace"],
+  ploty: ["Čištění plotu a brány", "Odstranění oxidace", "Ochranný nátěr"],
+  jine: ["Čištění", "Ošetření", "Impregnace"],
+};
+
+/** Úkony ke konkrétní zakázce: nejdřív co navrhla AI, pak standardní doplňky. */
+function scopeOptions(lead) {
+  const fromAi = (lead.ai_analysis?.calculation?.line_items || []).map((li) => li && li.nazev).filter(Boolean);
+  const base = SERVICE_SCOPE[lead.service] || SERVICE_SCOPE.jine;
+  const seen = new Set();
+  return [...fromAi, ...base]
+    .filter((x) => { const k = String(x).toLowerCase().trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, 6);
+}
+
 const templates = (lead) => {
   const svc = SERVICE_LABEL[lead.service] || "zakázka";
   return [
@@ -20,6 +41,12 @@ const templates = (lead) => {
     { id: "visit", label: "📅 Termín prohlídky", status: "contacted",
       subject: "Termín bezplatného posudku",
       body: "rádi se u vás zastavíme na bezplatný posudek. Navrhuji termín [den a čas]. Vyhovuje vám? Stačí odpovědět." },
+    { id: "followup", label: "🔁 Je poptávka aktuální?", status: "contacted",
+      subject: "Je vaše poptávka ještě aktuální?",
+      body: `omlouváme se za pozdější odpověď — měli jsme dovolenkové období a poptávky se nám nahromadily. Mrzí nás to.\n\nChtěl jsem se zeptat, jestli je vaše poptávka na ${svc} ještě aktuální. Pokud ano, rád se s vámi domluvím na termínu — posudek máte pořád zdarma a nezávazně.\n\nStačí odpovědět jedním řádkem. Díky za pochopení!` },
+    { id: "scope", label: "🧾 Rozsah prací", status: "contacted",
+      subject: `Co přesně vás zajímá — ${svc}`,
+      body: `děkujeme za poptávku. Abychom vám připravili přesnou nabídku, dejte prosím vědět, co všechno vás zajímá:\n\n${scopeOptions(lead).map((o) => `• ${o}`).join("\n")}\n\nA ještě k termínu:\n• kdy by vám realizace vyhovovala? (např. tento měsíc, do konce léta, konkrétní datum)\n• jaký den a čas vám sedí nejlíp?\n• je na místě přístup k vodě a elektřině?\n\nStačí odepsat na tento e-mail — ozveme se s termínem i cenou.` },
     { id: "offer", label: "💰 Cenová nabídka", status: "scheduled", offer: true,
       subject: `Cenová nabídka — ${svc}`,
       body: `posílám cenovou nabídku na ${svc}. Rozpis najdete níže.\n\nNabídka je nezávazná — dejte vědět, jestli vám sedí, a domluvíme termín.` },
