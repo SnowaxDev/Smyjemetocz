@@ -12,7 +12,8 @@ export default function WhatsAppFab() {
       rel="noopener noreferrer"
       aria-label="Napsat na WhatsApp"
       onClick={() => trackEvent("contact", { method: "whatsapp" })}
-      className="fixed bottom-5 right-5 md:bottom-7 md:right-7 z-50 group"
+      // Na mobilu je WhatsApp ve spodní liště (MobileContactBar)
+      className="hidden md:block fixed md:bottom-7 md:right-7 z-50 group"
     >
       <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-40 animate-ping" />
       <span className="relative inline-flex items-center gap-2 rounded-pill bg-[#25D366] text-white px-4 py-3 md:px-5 md:py-4 shadow-water transition-transform group-hover:-translate-y-0.5">
