@@ -1,0 +1,131 @@
+/* Smyjemeto sandbox — MOTION vrstva (motion graphics + animace)
+   Vše se vypíná při prefers-reduced-motion. Barvy jen z tokenů. */
+
+/* ---------- 1) Háček: písmena vyjíždějí, jak přes ně přejede vodní paprsek ---------- */
+.mo-split .mo-w{display:inline-block;white-space:nowrap;overflow:hidden;vertical-align:top;padding-bottom:.06em;margin-bottom:-.06em}
+.mo-split .mo-l{display:inline-block;transform:translateY(105%) rotate(6deg);opacity:0;
+  transition:transform .7s cubic-bezier(.2,.9,.25,1.15),opacity .35s ease-out,filter .7s ease-out;filter:blur(3px)}
+.mo-split.mo-go .mo-l{transform:none;opacity:1;filter:none}
+/* „špinavá“ → „čistá“: písmeno nejdřív šedé, pak dostane svou barvu */
+.mo-split .mo-l{color:var(--grime)}
+.mo-split.mo-go .mo-l{color:inherit;transition-property:transform,opacity,filter,color;transition-duration:.7s,.35s,.7s,.9s}
+.mo-split .accent .mo-l,.mo-split .accent.mo-l{color:var(--grime)}
+.mo-split.mo-go .accent .mo-l{color:inherit}
+
+/* ---------- 2) Plátno s vodou v hero ---------- */
+.mo-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+
+/* ---------- 3) 3D hrdina: vznáší se + naklání za myší ---------- */
+@keyframes mo-float{0%,100%{translate:0 0}50%{translate:0 -12px}}
+.mo-hero .hero-card{animation:mo-float 6s ease-in-out infinite}
+.mo-hero .hero-card:nth-of-type(2){animation-delay:-2s}
+.mo-hero .hero-card:nth-of-type(3){animation-delay:-4s}
+.mo-tilt{transition:transform .5s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d;will-change:transform}
+
+/* ---------- 4) Před/po: „mytí“ — posuvník přejede a z čáry stříká voda ---------- */
+.ba .mo-spray{position:absolute;top:0;bottom:0;left:var(--pos);width:70px;margin-left:-35px;pointer-events:none;opacity:0;transition:opacity .3s}
+.ba.is-washing .mo-spray{opacity:1}
+.ba .mo-spray i{position:absolute;left:50%;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px var(--aqua);
+  animation:mo-drop 0.9s linear infinite;opacity:0}
+@keyframes mo-drop{0%{transform:translate(0,0) scale(1);opacity:.95}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.ba.is-washing .ba-line{box-shadow:0 0 18px 4px rgba(34,211,238,.85);background:var(--aqua)}
+.ba.is-washing .ba-knob{transform:scale(1.12)}
+.ba .ba-knob{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- 5) Obrázky: kulaté „odhalení“ při scrollu ---------- */
+.mo-img{clip-path:inset(14% 14% 14% 14% round 48px);transform:scale(1.18);transition:clip-path 1s cubic-bezier(.2,.8,.2,1),transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.mo-img.mo-in{clip-path:inset(0 0 0 0 round 0px);transform:none}
+
+/* ---------- 6) Čárkované cesty se „nakreslí“ ---------- */
+.mo-draw{clip-path:inset(0 100% 0 0);transition:clip-path 1.6s cubic-bezier(.45,.05,.2,1)}
+.mo-draw.mo-in{clip-path:inset(0 0 0 0)}
+
+/* ---------- 7) Kroky a čísla v kolečkách „bubliňáknou“ ---------- */
+.step-num{transition:transform .6s cubic-bezier(.3,1.6,.4,1),box-shadow .6s}
+.mo-pop{transform:scale(.3)}
+.mo-pop.mo-in{transform:scale(1)}
+@keyframes mo-ring{0%{box-shadow:0 0 0 0 rgba(34,211,238,.6),0 0 0 8px var(--blue-soft)}100%{box-shadow:0 0 0 22px rgba(34,211,238,0),0 0 0 8px var(--blue-soft)}}
+.mo-pop.mo-in{animation:mo-ring 1.4s ease-out .3s 1}
+
+/* ---------- 8) Tlačítka: vodní vlnka po kliknutí + magnet ---------- */
+.btn{position:relative;overflow:hidden;isolation:isolate}
+.mo-ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.55);transform:scale(0);animation:mo-ripple .7s ease-out forwards;z-index:-1}
+.btn--white .mo-ripple,.btn--ghost .mo-ripple{background:rgba(34,211,238,.45)}
+@keyframes mo-ripple{to{transform:scale(1);opacity:0}}
+.mo-magnet{transition:translate .35s cubic-bezier(.2,.8,.2,1)}
+/* lesk, který přejede přes primární tlačítka */
+.btn--lg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:250% 100%;background-position:150% 0;animation:mo-shine 4.5s ease-in-out 2s infinite}
+@keyframes mo-shine{0%,70%{background-position:150% 0}100%{background-position:-60% 0}}
+
+/* ---------- 9) Běžící pás (marquee) ---------- */
+.mo-marquee{overflow:hidden;white-space:nowrap;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.mo-track{display:inline-flex;gap:0;animation:mo-marquee var(--mo-speed,38s) linear infinite;will-change:transform}
+.mo-marquee:hover .mo-track{animation-play-state:paused}
+.mo-track > *{flex:none;padding-right:.6em}
+@keyframes mo-marquee{to{transform:translateX(-50%)}}
+.mo-marquee--rev .mo-track{animation-direction:reverse}
+
+/* Pás povrchů na úvodu */
+.surf-band{margin:0 0 clamp(36px,5vw,64px);font-family:var(--font-display);font-weight:900;text-transform:uppercase;letter-spacing:-.02em;
+  font-size:clamp(40px,7vw,96px);line-height:1}
+.surf-band .mo-track span{display:inline-flex;align-items:center;gap:.35em;padding-right:.35em}
+/* Obrys bez vnitřních čar: tah se kreslí pod výplň v barvě pozadí, takže překryvy tahů Montserratu zmizí */
+.surf-band .o{color:var(--blue-soft);-webkit-text-fill-color:var(--blue-soft);-webkit-text-stroke:4px var(--blue);paint-order:stroke fill}
+.surf-band .f{color:var(--blue)}
+.surf-band svg{width:.5em;height:.5em;flex:none}
+
+/* Patička: claim jako nekonečný pás */
+.footer-claim.mo-marquee{margin-inline:calc(50% - 50vw + var(--sbw,0px)/2);padding-inline:0;max-width:none}
+.footer-claim .mo-track span{padding-right:.5em}
+.footer-claim .mo-dot{display:inline-block;width:.42em;height:.42em;border-radius:50%;background:var(--grad-water);vertical-align:middle;margin:0 .45em .1em 0}
+
+/* ---------- 10) Ukazatel scrollu jako hladina vody pod navigací ---------- */
+.mo-progress{position:absolute;left:0;bottom:-3px;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--grad-water);border-radius:0 3px 3px 0;pointer-events:none}
+.mo-progress::after{content:"";position:absolute;right:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--aqua);box-shadow:0 0 10px var(--aqua)}
+
+/* ---------- 11) Přechod mezi stránkami: modrá kapka zaplaví obrazovku ---------- */
+.mo-wipe{position:fixed;inset:0;z-index:200;pointer-events:none;background:var(--blue);clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .55s cubic-bezier(.7,0,.3,1)}
+.mo-wipe.is-full{clip-path:circle(150% at var(--x,50%) var(--y,50%))}
+.mo-wipe::after{content:"";position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;background:url("../assets/logo-znacka.svg") center/contain no-repeat;opacity:0;transition:opacity .2s}
+.mo-wipe.is-full::after{opacity:1}
+
+/* ---------- 12) Karty: jemný 3D náklon za myší ---------- */
+.mo-card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+
+@media (prefers-reduced-motion:reduce){
+  .mo-split .mo-l{transform:none!important;opacity:1!important;filter:none!important;color:inherit!important}
+  .mo-img,.mo-draw,.mo-pop{clip-path:none!important;transform:none!important}
+  .mo-canvas,.mo-wipe,.ba .mo-spray{display:none!important}
+  .mo-track{animation:none!important}
+  .btn--lg::after{display:none}
+}
+
+/* ---------- Oprava: diakritika se nesmí ořezávat ----------
+   Maska písmen (.mo-w) i běžící pásy mají overflow:hidden; při line-height < 1
+   by uřízly háčky a čárky (Š, Ř, Ž, Á). Přidáme prostor nahoru i dolů. */
+.mo-split .mo-w{padding-top:.32em;margin-top:-.32em;padding-bottom:.12em;margin-bottom:-.12em}
+.surf-band{line-height:1.2;padding-block:.12em}
+.footer-claim.mo-marquee{line-height:1.2;padding-block:.14em}
+
+/* ---------- Živé vlny: hloubka + pěna ---------- */
+.wave .wave-back{opacity:.2}
+.wave .wave-foam{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.55;stroke-dasharray:2 14}
+.block--soft .wave .wave-foam,.block--light .wave .wave-foam{stroke:var(--aqua)}
+
+/* Pojistka: celoplošné pásy nesmí roztáhnout stránku do strany */
+.footer{overflow-x:clip}
+
+/* Úvod: pomalu putující odlesky vody pod obsahem (hero nesmí být mrtvá modrá plocha) */
+.mo-hero{isolation:isolate}
+.mo-hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 46% at 18% 28%,rgb(255 255 255/.16),transparent 70%),
+    radial-gradient(30% 40% at 82% 72%,rgb(34 211 238/.22),transparent 70%),
+    radial-gradient(26% 30% at 60% 12%,rgb(255 255 255/.10),transparent 70%);
+  background-size:140% 140%;animation:mo-caustic 16s ease-in-out infinite alternate}
+@keyframes mo-caustic{0%{background-position:0% 0%,100% 100%,50% 0%}50%{background-position:30% 20%,70% 80%,20% 30%}100%{background-position:10% 40%,90% 60%,70% 10%}}
+@media (prefers-reduced-motion:reduce){.mo-hero::before{animation:none}}
+/* Po doběhnutí animace se slova vrátí do běžného toku textu → platí zalamování
+   podle nezlomitelných mezer (předložky, čísla s jednotkami, poslední slovo nadpisu). */
+.mo-split.mo-done .mo-w{display:inline;overflow:visible;padding:0;margin:0;white-space:normal}

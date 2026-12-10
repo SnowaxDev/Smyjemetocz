@@ -1,0 +1,265 @@
+/* Smyjemeto.cz — SANDBOX redesign „PERFECT“
+   Sdílený základ: tokeny (brand v1.1) + komponenty ve stylu PERFECT z reelu.
+   Pravidla: jen modrá rodina, vše oblé, žádné ceny, jedno primární CTA na sekci. */
+
+/* Fonty se načítají přes <link> v hlavičce (rychlejší než @import). */
+
+:root{
+  --blue:#0077B6; --blue-bright:#0099DB; --blue-700:#005E8F; --ink:#0A1F33; --aqua:#22D3EE; --white:#FFFFFF;
+  --mist:#E8EEF2; --slate:#4F6478; --line:#D7E0E8; --whatsapp:#25D366;
+  --grime:#6E7B82;
+  /* odvozené tóny (oklch z brand hexů, žádné nové odstíny) */
+  --blue-deep:oklch(from #0099DB calc(l - .08) c h);
+  --blue-soft:oklch(from #0099DB calc(l + .32) calc(c * .35) h);
+  --aqua-soft:oklch(from #22D3EE calc(l + .1) calc(c * .45) h);
+  --grad-water:linear-gradient(180deg,#22D3EE 0%,#0099DB 100%);
+
+  --r-sm:10px; --r-md:16px; --r-lg:24px; --r-xl:32px; --r-2xl:48px; --r-pill:999px;
+  --sh-sm:0 1px 3px rgba(10,31,51,.08);
+  --sh-md:0 8px 24px -12px rgba(10,31,51,.18);
+  --sh-lg:0 40px 80px -30px rgba(10,31,51,.45);       /* „3D produkt“ stín */
+  --sh-glow:0 18px 44px -20px rgba(34,211,238,.45);
+  --font-display:'Montserrat',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
+  --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px; --s-10:128px;
+  --container:1200px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font-body);font-size:16px;line-height:1.65;color:var(--ink);background:var(--white);-webkit-font-smoothing:antialiased}
+@media (min-width:1024px){body{font-size:18px}}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:3px;border-radius:8px}
+
+.container{max-width:var(--container);margin-inline:auto;padding-inline:20px}
+@media (min-width:768px){.container{padding-inline:32px}}
+
+/* ---------- Typografie PERFECT ---------- */
+.hook{               /* obří háček: „POSUDEK ZDARMA“ / „JE VAŠE … ?“ */
+  font-family:var(--font-display);font-weight:900;text-transform:uppercase;
+  font-size:clamp(40px,7vw,104px);line-height:1.02;letter-spacing:-.03em;hyphens:manual;overflow-wrap:normal;
+}
+.display{font-family:var(--font-display);font-weight:900;font-size:clamp(40px,6vw,68px);line-height:1.04;letter-spacing:-.02em}
+.h2{font-family:var(--font-display);font-weight:800;font-size:clamp(30px,4.4vw,52px);line-height:1.05;letter-spacing:-.02em}
+.h3{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.25;letter-spacing:-.01em}
+.accent{             /* zvýrazněné slovo jinou barvou (jako „BLOOM“) */
+  color:var(--aqua);
+}
+.swash{              /* míchání tučného s kurzívou („Thanks For Choosing“) */
+  font-style:italic;font-weight:800;text-transform:none;letter-spacing:-.01em;
+}
+.eyebrow{font-family:var(--font-display);font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--blue)}
+.lead{font-size:clamp(17px,1.6vw,20px);max-width:56ch}
+.muted{color:var(--slate)}
+
+/* ---------- Plné barevné bloky (jedna sytá barva přes celou sekci) ---------- */
+.block{position:relative;padding-block:clamp(56px,9vw,120px);overflow-x:clip;overflow-y:visible}
+.block--blue{background:var(--blue-bright);color:var(--ink)}
+.block--ink{background:var(--ink);color:#fff}
+.block--aqua{background:var(--aqua);color:var(--ink)}
+.block--soft{background:var(--blue-soft);color:var(--ink)}
+.block--mist{background:var(--mist)}
+.block--white{background:#fff}
+.block--blue .eyebrow,.block--ink .eyebrow{color:var(--aqua)}
+.block--blue .accent{color:var(--ink)}
+.block--blue .muted,.block--ink .muted{color:rgba(255,255,255,.78)}
+
+/* Horní lišta s odměnou („You've earned $11.60 in cashback!“) */
+.topbar{background:var(--ink);color:#fff;font-family:var(--font-display);font-weight:700;font-size:13px;letter-spacing:.04em;text-align:center;padding:10px 16px}
+.topbar b{color:var(--aqua)}
+
+/* ---------- Tlačítka (pilulka, sloveso, šipka) ---------- */
+.btn{
+  --bg:var(--blue);--fg:#fff;
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:52px;padding:14px 30px;border-radius:var(--r-pill);border:2px solid transparent;
+  background:var(--bg);color:var(--fg);text-decoration:none;cursor:pointer;
+  font-family:var(--font-display);font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease),background .2s var(--ease),color .2s var(--ease);
+}
+.btn .arr{transition:transform .2s var(--ease)}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--sh-glow)}
+.btn:hover .arr{transform:translateX(4px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn--ink{--bg:var(--ink);--fg:#fff}
+.btn--white{--bg:#fff;--fg:var(--ink)}
+.btn--ghost{--bg:transparent;--fg:currentColor;border-color:currentColor}
+.btn--ghost:hover{--bg:var(--ink);--fg:#fff;border-color:var(--ink)}
+.btn--wa{--bg:var(--whatsapp);--fg:#fff}
+.btn--lg{min-height:60px;padding:18px 36px;font-size:16px}
+.btn[disabled],.btn[aria-busy="true"]{opacity:.6;pointer-events:none}
+
+/* ---------- Trust chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:var(--r-pill);background:rgba(255,255,255,.16);font-weight:600;font-size:14px;backdrop-filter:blur(6px)}
+.block--white .chip,.block--mist .chip,.block--soft .chip{background:#fff;box-shadow:var(--sh-sm)}
+.chip svg{width:18px;height:18px;flex:none}
+
+/* ---------- Ikony (liniové, oblé konce) ---------- */
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Vlnité předěly ---------- */
+.wave{display:block;width:100%;height:clamp(40px,6vw,90px);position:absolute;left:0;pointer-events:none}
+.wave--bottom{bottom:-2px}
+.wave--top{top:-1px;transform:scaleY(-1)}
+
+/* ---------- „3D hrdina“: naklopená karta s fotkou, přesahuje okraj ---------- */
+.hero-card{
+  position:relative;border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--sh-lg);
+  transform:rotate(-3deg);transition:transform .5s var(--ease);
+  background:var(--mist);
+}
+.hero-card:hover{transform:rotate(-1deg) translateY(-6px)}
+
+/* ---------- Před/po slider (signature komponenta) ---------- */
+.ba{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:inherit;user-select:none;touch-action:pan-y;--pos:50%}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ba .ba-before{clip-path:inset(0 calc(100% - var(--pos)) 0 0);filter:saturate(.75) brightness(.95)}
+.ba .ba-line{position:absolute;top:0;bottom:0;left:var(--pos);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.25)}
+.ba .ba-knob{position:absolute;top:50%;left:var(--pos);width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(10,31,51,.35),0 0 0 6px rgba(255,255,255,.35);cursor:ew-resize}
+.ba .ba-knob svg{width:28px;height:28px}
+.ba .ba-tag{position:absolute;top:16px;padding:6px 14px;border-radius:var(--r-pill);font-family:var(--font-display);font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:rgba(10,31,51,.84);color:#fff}
+.ba .ba-tag--before{left:16px}
+.ba .ba-tag--after{right:16px;background:var(--blue)}
+.ba input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ba input[type=range]:focus-visible + .ba-knob{outline:3px solid var(--aqua);outline-offset:4px}
+
+/* ---------- Kroky 1-2-3 s čárkovanou cestou ---------- */
+.steps{display:grid;gap:clamp(24px,4vw,48px);position:relative}
+@media (min-width:900px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{position:relative;text-align:center}
+.step-num{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font-family:var(--font-display);font-weight:900;font-size:26px;box-shadow:0 0 0 8px var(--blue-soft)}
+.step-photo{aspect-ratio:1;border-radius:var(--r-xl);overflow:hidden;margin-bottom:18px;box-shadow:var(--sh-md);background:var(--mist)}
+.step-photo img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- Karty ---------- */
+.card{background:#fff;border-radius:var(--r-xl);padding:clamp(24px,3vw,32px);box-shadow:var(--sh-sm);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.card:hover{transform:translateY(-4px);box-shadow:var(--sh-md)}
+
+/* ---------- Placeholder (chybí reálný materiál) ---------- */
+.ph{display:grid;place-items:center;text-align:center;padding:16px;background:repeating-linear-gradient(45deg,var(--mist) 0 12px,#f3f6f8 12px 24px);color:var(--slate);font-weight:600;font-size:13px;border-radius:inherit;min-height:120px;width:100%;height:100%}
+
+/* ---------- Formulář ---------- */
+.field{display:grid;gap:6px}
+.field label{font-weight:500;font-size:15px}
+.field input,.field textarea,.field select{font:inherit;font-size:16px;padding:14px 16px;border-radius:var(--r-md);border:1.5px solid var(--line);background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(34,211,238,.3)}
+.field .err{color:#D32F2F;font-size:14px;display:none}
+.field[data-invalid] input,.field[data-invalid] textarea{border-color:#D32F2F}
+.field[data-invalid] .err{display:block}
+
+/* ---------- Navigace ---------- */
+.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);transition:box-shadow .2s}
+.nav.is-scrolled{box-shadow:var(--sh-md)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
+.nav-logo img{height:44px;width:auto}
+.nav-links{display:none;gap:28px;list-style:none;margin:0;padding:0;font-weight:600;font-size:15px}
+.nav-links a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent;transition:border-color .15s,color .15s}
+.nav-links a:hover,.nav-links a[aria-current]{color:var(--blue);border-color:var(--aqua)}
+@media (min-width:1024px){.nav-links{display:flex}}
+.nav .btn{min-height:44px;padding:10px 20px;font-size:13px}
+
+/* ---------- Patička ---------- */
+.footer{background:var(--ink);color:#fff;padding-block:64px 32px}
+.footer a{color:#fff;text-decoration:none}
+.footer a:hover{color:var(--aqua)}
+
+/* ---------- Scroll reveal ---------- */
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.reveal.is-in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+
+/* Štítek sandboxu — vždy viditelný, ať nikdo nezamění s ostrým webem */
+.sandbox-badge{position:fixed;left:12px;bottom:12px;z-index:100;padding:6px 12px;border-radius:var(--r-pill);background:var(--ink);color:var(--aqua);font:700 11px/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+
+/* ---------- Logo (značka + wordmark textem, jako na živém webu) ---------- */
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.logo img,.logo .logo-mark{height:40px;width:40px;flex:0 0 auto}
+.logo-word{font-family:var(--font-display);font-weight:800;font-size:21px;letter-spacing:-.02em;color:var(--ink)}
+.logo-word b{color:var(--blue);font-weight:800}
+.logo-word i{font-style:normal;color:var(--slate)}
+.logo--inv .logo-word{color:#fff}
+.logo--inv .logo-word i{color:var(--mist)}
+.logo--inv .logo-word b,.block--ink .logo-word b,.footer .logo-word b{color:var(--aqua)}
+.nav-cta{display:flex;align-items:center;gap:18px}
+.nav-tel{display:none;font-family:var(--font-display);font-weight:800;font-size:15px;text-decoration:none}
+.nav-tel:hover{color:var(--blue)}
+@media (min-width:1180px){.nav-tel{display:inline}}
+@media (max-width:479px){.nav .btn{padding:10px 14px;font-size:12px}.logo-word{font-size:18px}}
+
+/* ---------- Patička ---------- */
+.footer-claim{font-family:var(--font-display);font-weight:900;font-size:clamp(32px,5vw,64px);line-height:1;letter-spacing:-.03em;margin-bottom:48px}
+.footer-claim .swash{color:var(--aqua)}
+.footer-grid{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.footer h4{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--aqua);margin-bottom:14px}
+.footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px;color:rgba(255,255,255,.82)}
+.footer-big{font-family:var(--font-display);font-weight:800;font-size:20px}
+.footer-copy{margin-top:48px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12);font-size:14px;color:rgba(255,255,255,.6)}
+
+/* ---------- Plovoucí WhatsApp ---------- */
+.wa-float{position:fixed;right:18px;bottom:18px;z-index:90;width:58px;height:58px;border-radius:50%;background:var(--whatsapp);color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px -8px rgba(10,31,51,.45);transition:transform .2s var(--ease)}
+.wa-float:hover{transform:scale(1.06)}
+.wa-float .ico{width:28px;height:28px}
+
+/* Mobil: navigace se nesmí ořezat (logo + CTA na 375 px) */
+.nav .btn{white-space:nowrap}
+@media (max-width:479px){
+  .nav-in{gap:10px}
+  .nav .btn{padding:10px 14px;font-size:12px;letter-spacing:.04em}
+  .nav .btn .arr{display:none}
+  .logo{gap:8px}
+  .logo img,.logo .logo-mark{height:34px;width:34px}
+  .logo-word{font-size:17px}
+}
+
+/* hidden musí vždy skrýt (i .field / .btn) */
+[hidden]{display:none!important}
+@media (max-width:599px){.topbar-x{display:none}}
+
+/* Sazba: vyvážené nadpisy, žádné osamocené slovo na posledním řádku odstavce */
+h1,h2,h3,.hook,.lede{text-wrap:balance}
+p,li,dd,figcaption{text-wrap:pretty}
+
+/* Zástupné texty: malý text nesmí dědit velké řádkování odstavců */
+.ph{line-height:1.45}
+
+/* Patička: nadpisy sloupců jsou h2 (správná osnova), vzhled zůstává */
+.footer .footer-h{font-family:var(--font-display);font-weight:800;font-size:13px;line-height:1.3;letter-spacing:.16em;text-transform:uppercase;color:var(--aqua);margin:0 0 14px}
+/* Dotykové plochy min. 44 px */
+.footer ul a{display:inline-flex;align-items:center;min-height:44px}
+.logo{min-height:44px}
+.link-arrow{display:inline-flex;align-items:center;min-height:44px}
+.footer ul:has(a){gap:0}
+.footer li:not(:has(a)){padding-block:8px}
+.nav-tel{min-height:44px;align-items:center}
+@media (min-width:1180px){.nav-tel{display:inline-flex}}
+/* Kroky poptávky: neviditelně zvětšená dotyková plocha na 44 px */
+.prog-dot{position:relative}
+.prog-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+/* Velmi úzké telefony (≤ 374 px): logo i tlačítko v hlavičce se vejdou vedle sebe */
+@media (max-width:374px){
+  .nav-in{gap:8px}
+  .nav-cta .btn{padding-inline:14px;font-size:12px;letter-spacing:.04em;gap:6px}
+  .nav-logo .logo-word{font-size:17px}
+  .nav-logo .logo-mark{width:30px;height:30px}
+  .logo{gap:6px}
+}
+/* Velmi úzké telefony: dlouhá slova v nadpisech sekcí (smyjemeto.cz., zavoláme.) se vejdou */
+@media (max-width:374px){h2.hook,h2.display{font-size:clamp(26px,8.8vw,33px)}}
+/* 320 px: ještě těsněji, ale bez zkracování textu tlačítka */
+@media (max-width:359px){
+  .container.nav-in,.nav .container{padding-inline:14px}
+  .nav .btn{padding:10px 12px;letter-spacing:0}
+  .nav-logo .logo-word{font-size:15px}
+  .nav-logo .logo-word i{display:none}
+}

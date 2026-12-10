@@ -4,7 +4,11 @@
   "installCommand": "yarn install",
   "buildCommand": "CI=false yarn build",
   "outputDirectory": "build",
+  "redirects": [
+    { "source": "/novy-design", "destination": "/novy-design/", "permanent": false }
+  ],
   "rewrites": [
+    { "source": "/novy-design/", "destination": "/novy-design/index.html" },
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
   ],
   "headers": [
