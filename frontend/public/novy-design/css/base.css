@@ -173,6 +173,8 @@ p{margin:0;text-wrap:pretty}
 /* ---------- Scroll reveal ---------- */
 .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
 .reveal.is-in{opacity:1;transform:none}
+/* Úvodní sekce se vykreslí hned (rychlé LCP) — jen jemně vyjede, bez čekání na průhlednost */
+main>section:first-of-type .reveal{opacity:1}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

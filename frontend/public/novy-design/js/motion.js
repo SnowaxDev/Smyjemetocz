@@ -73,10 +73,15 @@
     settle(h);
   };
   const hooks=$$('.hook');
-  if(!RM){hooks.forEach(splitEl);}
   const hero=$('main > section:first-of-type');
   const heroHook=hero&&$('.hook',hero);
-  if(!RM){const obs=io(h=>{if(h!==heroHook)playSplit(h,0,700);},{threshold:.4});hooks.forEach(h=>{if(h!==heroHook)obs(h);});}
+  /* Výkon: hned se dělí jen háček v úvodu; ostatní až kousek před výřezem (méně práce při načtení) */
+  if(!RM){
+    if(heroHook)splitEl(heroHook);
+    const obs=io(h=>playSplit(h,0,700),{threshold:.4});
+    const pre=io(h=>{splitEl(h);obs(h);},{rootMargin:'0px 0px 400px 0px',threshold:0});
+    hooks.forEach(h=>{if(h!==heroHook)pre(h);});
+  }
 
   /* ---------- Hero: vodní paprsek + kapky na plátně ---------- */
   if(hero){hero.classList.add('mo-hero');}
