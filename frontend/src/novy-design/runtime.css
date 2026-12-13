@@ -1,0 +1,12 @@
+/* Prvky vkládané za běhu (testovací lišta, shrnutí testovací poptávky, stav načítání galerie) */
+.nahled-bar{position:fixed;left:12px;bottom:12px;z-index:80;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;
+  max-width:calc(100% - 96px);padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;
+  font:500 13px/1.3 var(--font-body);box-shadow:var(--sh-lg)}
+.nahled-bar b{font-weight:700;color:var(--aqua)}
+@media (max-width:479px){.nahled-bar{border-radius:18px;font-size:12px;padding:8px 12px}}
+.test-box{margin-top:24px;padding:20px 22px;border-radius:var(--r-lg);background:var(--mist);text-align:left;font-size:14px;line-height:1.5;color:var(--ink)}
+.test-box h3{font:800 16px/1.3 var(--font-display);margin:0 0 8px}
+.test-box dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 0}
+.test-box dt{color:var(--slate)}
+.test-box dd{margin:0;overflow-wrap:anywhere}
+.api-state{margin:0 0 20px;font-size:14px;color:var(--slate)}

@@ -2,24 +2,26 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "create-react-app",
   "installCommand": "yarn install",
-  "buildCommand": "CI=false yarn build",
+  "buildCommand": "CI=false yarn build && node scripts/prerender.js",
   "outputDirectory": "build",
   "redirects": [
-    { "source": "/novy-design", "destination": "/novy-design/", "permanent": false }
+    { "source": "/novy-design", "destination": "/", "permanent": true },
+    { "source": "/novy-design/:path*", "destination": "/", "permanent": true },
+    { "source": "/pred-a-po/:id", "destination": "/pred-a-po", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/novy-design/", "destination": "/novy-design/index.html" },
-    { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
+    { "source": "/sluzby", "destination": "/p/sluzby.html" },
+    { "source": "/pred-a-po", "destination": "/p/pred-a-po.html" },
+    { "source": "/poptavka", "destination": "/p/poptavka.html" },
+    { "source": "/o-nas", "destination": "/p/o-nas.html" },
+    { "source": "/kontakt", "destination": "/p/kontakt.html" },
+    { "source": "/gdpr", "destination": "/p/gdpr.html" },
+    { "source": "/cisteni/:slug", "destination": "/p/cisteni-:slug.html" },
+    { "source": "/((?!.*\\.).*)", "destination": "/app.html" }
   ],
   "headers": [
     {
-      "source": "/novy-design/(.*)",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
-      ]
-    },
-    {
-      "source": "/novy-design/assets/(.*)",
+      "source": "/assets/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=2592000" }
       ]

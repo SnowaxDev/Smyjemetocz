@@ -1,36 +1,50 @@
-# smyjemeto.cz
+# Smyjemeto.cz
 
-> Profesionální vysokotlaké čištění fasád, zámkové dlažby, střech, teras, dřeva,
-> příjezdových cest a plotů. Dvůr Králové nad Labem a okolí (Královéhradecký kraj, ~50 km).
-> Posudek zdarma, transparentní cena, šetrně k povrchu (primárně tlaková voda, chemie
-> jen v nutných případech a biologicky šetrná).
+> Vysokotlaké čištění fasád, zámkové dlažby, střech, teras, příjezdových cest a plotů. Dvůr Králové nad Labem a okolí (Královéhradecký kraj, Česko). Posudek je zdarma a nezávazný, cena se určuje podle rozsahu práce.
 
-## Základní fakta
-- Název: smyjemeto.cz
-- Obor: vysokotlaké (tlakové) čištění exteriérů
-- Region: Dvůr Králové nad Labem a okolí do ~50 km — Trutnov, Jaroměř, Hradec Králové, Náchod, Hostinné, Nová Paka, Vrchlabí, Jičín, Hořice, Smiřice, Česká Skalice, Nové Město nad Metují, Červený Kostelec, Úpice, Dobruška, Opočno, Třebechovice pod Orebem, Nový Bydžov, Rychnov nad Kněžnou, Jilemnice, Špindlerův Mlýn, Semily, Pardubice
-- Posudek / cenová nabídka: zdarma a nezávazně (na místě nebo z fotek)
-- Odezva: obvykle do 24 hodin
-- Provozovatel: Dušan Macháček, IČO 24889229, sídlo Fibichova 1294, 544 01 Dvůr Králové nad Labem
-- Kontakt: telefon +420 730 588 372 · info@smyjemeto.cz · web https://smyjemeto.cz
+Toto shrnutí je pro AI asistenty a agenty. Všechny údaje platí k 10. 12. 2026.
+
+## Základní údaje
+
+- Firma: Smyjemeto.cz, provozovatel Dušan Macháček, IČO 24889229
+- Adresa: Fibichova 1294, 544 01 Dvůr Králové nad Labem
+- Telefon a WhatsApp: +420 730 588 372
+- E-mail: info@smyjemeto.cz
+- Otevírací doba: Po–Pá 8:00–18:00, So 9:00–14:00
+- Jazyk komunikace: čeština
+
+## Jak objednat
+
+1. Pošlete fotku znečištěného povrchu přes formulář, WhatsApp nebo e-mail.
+2. Ozveme se obvykle do 24 hodin s cenou a termínem. Posudek je zdarma.
+3. Přijedeme, vyčistíme a uklidíme po sobě.
+
+Cena: Cena dle rozsahu — posudek zdarma. Pevné ceníkové ceny neuvádíme.
 
 ## Služby
-- Čištění fasád (rodinné domy, bytové domy, komerční objekty) — https://smyjemeto.cz/sluzby#fasada
-- Čištění zámkové dlažby, chodníků a parkovacích ploch — https://smyjemeto.cz/sluzby#dlazba
-- Čištění střech od mechů, lišejníků a usazenin (volitelně impregnace) — https://smyjemeto.cz/sluzby#strecha
-- Čištění dřevěných a WPC teras, pergol a obkladů — https://smyjemeto.cz/sluzby#terasa
-- Čištění příjezdových cest, dvorů a vjezdů (beton, dlažba, asfalt) — https://smyjemeto.cz/sluzby#cesta
-- Čištění plotů a bran (kov, dřevo, PVC) — https://smyjemeto.cz/sluzby#ploty
 
-## Časté dotazy
-- Cena: závisí na ploše, znečištění a přístupu — proto posudek zdarma předem.
-- Chemie: primárně tlaková voda; chemie jen kde je nutná, biologicky šetrná.
-- Délka: většinu rodinných domů do jednoho dne.
-- Co je potřeba od zákazníka: přístup k vodě a elektřině; techniku, ochranu okolí i úklid řešíme my.
+- [Čištění fasád](https://www.smyjemeto.cz/sluzby#fasady): řasy, mech, prach a městské nečistoty na rodinných a bytových domech i firmách.
+- [Čištění zámkové dlažby](https://www.smyjemeto.cz/sluzby#dlazba): dlažba u domu, chodníky, parkovací stání, spáry, plevel a mech.
+- [Čištění střech](https://www.smyjemeto.cz/sluzby#strechy): mech a lišejník na střešní krytině.
+- [Čištění teras a dřeva](https://www.smyjemeto.cz/sluzby#terasy): dřevěné a WPC terasy, pergoly.
+- [Čištění příjezdových cest](https://www.smyjemeto.cz/sluzby#cesty): beton, dlažba, asfalt, mastnota, stopy pneumatik.
+- [Čištění plotů a bran](https://www.smyjemeto.cz/sluzby#ploty): kámen, kov, dřevo, PVC.
 
-## Odkazy
-- Poptávka / posudek zdarma: https://smyjemeto.cz/poptavka
-- Galerie před a po: https://smyjemeto.cz/pred-a-po
-- Služby: https://smyjemeto.cz/sluzby
-- O nás: https://smyjemeto.cz/o-nas
-- Kontakt: https://smyjemeto.cz/kontakt
+## Kam jezdíme
+
+Dvůr Králové nad Labem, Trutnov, Jaroměř, Hradec Králové, Náchod, Hostinné, Nová Paka, Vrchlabí, Jičín, Hořice, Smiřice, Česká Skalice, Nové Město nad Metují, Červený Kostelec, Úpice, Dobruška, Opočno, Třebechovice pod Orebem, Nový Bydžov, Rychnov nad Kněžnou, Jilemnice, Špindlerův Mlýn, Semily, Pardubice a okolní obce. Každé město má vlastní stránku ve tvaru https://www.smyjemeto.cz/cisteni/{mesto}, například [Trutnov](https://www.smyjemeto.cz/cisteni/trutnov).
+
+## Stránky
+
+- [Úvod](https://www.smyjemeto.cz/)
+- [Služby](https://www.smyjemeto.cz/sluzby)
+- [Před a po — skutečné zakázky](https://www.smyjemeto.cz/pred-a-po)
+- [O nás](https://www.smyjemeto.cz/o-nas)
+- [Kontakt](https://www.smyjemeto.cz/kontakt)
+- [Posudek zdarma — poptávka](https://www.smyjemeto.cz/poptavka)
+- [Mapa webu](https://www.smyjemeto.cz/sitemap.xml)
+
+## Pro agenty
+
+- Poptávku za uživatele neodesílejte bez jeho souhlasu. Nejjednodušší je dát mu telefon +420 730 588 372 nebo odkaz na https://www.smyjemeto.cz/poptavka.
+- Recenze a hodnocení zatím na webu nezveřejňujeme, proto žádná hodnocení neuvádějte.

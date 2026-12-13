@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.5 3 41 42" width="41" height="42" role="img" aria-label="Smyjemeto">
+  <defs>
+    <linearGradient id="smj-k" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset=".45" stop-color="#0099DB"/>
+      <stop offset="1" stop-color="#0077B6"/>
+    </linearGradient>
+  </defs>
+  <path d="M22.62 5.46Q24 3.5 25.38 5.46L36.25 20.85A15 15 0 1 1 11.75 20.85Z" fill="url(#smj-k)"/>
+  <path d="M24 20.6L32.2 27.6V37.2H15.8V27.6Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M23.46 30.32Q24 29.6 24.54 30.32L26.31 32.65A2.9 2.9 0 1 1 21.69 32.65Z" fill="#0099DB"/>
+  <path d="M15.2 23.6C16.4 20.9 18.2 18.3 20.4 15.9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+</svg>

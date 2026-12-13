@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+// Tailwind/shadcn styly jen pro administraci (veřejný web má vlastní CSS nového designu).
+import "@/index.css";
 import { useNavigate, Navigate } from "react-router-dom";
 import { Lock, Mail, LogIn } from "lucide-react";
 import { useAuth } from "../../lib/auth";

@@ -1,38 +1,30 @@
-# smyjemeto.cz — robots
+# smyjemeto.cz — pravidla pro roboty
+# Vyhledávače i AI asistenti smí číst celý veřejný web.
 
-# Standard search engines (Google, Seznam, Bing, …)
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /admin/
 
-# AI / generative engines — explicitly allowed so smyjemeto.cz can be
-# cited in AI answers (ChatGPT, Perplexity, Google AI Overviews, Copilot…).
-User-agent: GPTBot
+# Vyhledávače (Google, Bing, Apple / Siri a Spotlight, Seznam)
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: SeznamBot
 Allow: /
+Disallow: /admin
 
+# AI asistenti a jejich vyhledávání (ChatGPT, Claude, Perplexity, Gemini, Apple Intelligence, Copilot)
 User-agent: OAI-SearchBot
-Allow: /
-
 User-agent: ChatGPT-User
-Allow: /
-
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-Web
-Allow: /
-
 User-agent: PerplexityBot
-Allow: /
-
+User-agent: Perplexity-User
 User-agent: Google-Extended
-Allow: /
-
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /admin
 
-User-agent: CCBot
-Allow: /
-
-Sitemap: https://smyjemeto.cz/sitemap.xml
+Sitemap: https://www.smyjemeto.cz/sitemap.xml
