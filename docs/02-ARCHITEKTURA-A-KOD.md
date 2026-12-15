@@ -36,16 +36,19 @@ Struktura DOM je plochá jako v návrhu: `#root > .topbar, header.nav, main, foo
 
 ### Adresy
 `/`, `/sluzby` (kotvy `#fasady #dlazba #strechy #terasy #cesty #ploty`), `/pred-a-po`, `/poptavka`, `/o-nas`,
-`/kontakt`, `/gdpr`, `/cisteni/<slug>` (24 měst). `/pred-a-po/:id` → přesměrování na `/pred-a-po`. Neznámá adresa → `/`.
+`/kontakt`, `/gdpr`, `/cisteni/<slug>` (24 měst). `/pred-a-po/:id` → přesměrování na `/pred-a-po`. Neznámá adresa → stránka 404 se stavem 404
+(`src/novy-design/notfound.json`, `noindex`; při přechodu v SPA ji vykreslí `NdPage`, na serveru `build/404.html`).
 
 ### Předrenderování a hydratace
 - `scripts/prerender.js` po buildu: `build/index.html` = domovská stránka, `build/p/<klíč>.html` = ostatní,
-  `build/app.html` = prázdná SPA šablona (pro `/admin`). Do `<head>` vloží SEO prvky (`data-nd-head`), do `#root`
+  `build/app.html` = prázdná SPA šablona (pro `/admin`), `build/404.html` = stránka 404. Do `<head>` vloží SEO prvky (`data-nd-head`), do `#root`
   celé značkování s atributem `data-prerendered`.
 - `src/index.js`: nejdřív načte data aktuální stránky, pak `hydrateRoot` (je-li předrenderováno), jinak `createRoot`.
 - **Pozor:** kolem veřejných stránek nesmí být `<Suspense>` (rozbije hydrataci, chyba React #418).
   `Suspense` je jen kolem líně načítané administrace (`Lazy` v `App.js`).
-- `vercel.json` přepisuje `/sluzby` → `/p/sluzby.html`, `/cisteni/:slug` → `/p/cisteni-:slug.html`, ostatní bez tečky → `/app.html`.
+- `vercel.json` přepisuje `/sluzby` → `/p/sluzby.html`, `/cisteni/:slug` → `/p/cisteni-:slug.html`, `/admin` a `/admin/*` → `/app.html`.
+  Cokoli jiného (i `/cisteni/<neexistující-město>`) Vercel obslouží `404.html` se stavem 404 — nový veřejný
+  SPA-only route proto vyžaduje vlastní přepis ve `vercel.json`, jinak na něj přímý vstup skončí na 404.
 
 ### Poptávky — testovací × ostrý režim
 `LIVE = hostname je smyjemeto.cz / www.smyjemeto.cz` nebo `REACT_APP_LEADS_LIVE=true`.

@@ -3,7 +3,9 @@
    které React v prohlížeči jen „oživí“ (hydrateRoot). Vyhledávače i AI roboti tak dostanou plný obsah bez JS.
      build/index.html        → domovská stránka (předrenderovaná)
      build/p/<klic>.html     → ostatní stránky (vercel.json je na ně přepisuje)
-     build/app.html          → prázdná SPA šablona pro ostatní adresy (admin)
+     build/app.html          → prázdná SPA šablona pro administraci (/admin…)
+     build/404.html          → stránka 404 (src/novy-design/notfound.json); Vercel ji vrací se stavem 404
+                               pro každou adresu, která neodpovídá žádné stránce ani přepisu
    Spuštění: node scripts/prerender.js (vercel.json buildCommand) */
 const fs = require("fs");
 const path = require("path");
@@ -57,4 +59,6 @@ for (const fn of fs.readdirSync(pagesDir).filter((f) => f.endsWith(".json"))) {
   fs.writeFileSync(out, render(page));
   n++;
 }
-console.log(`prerender: ${n} stránek nového designu hotovo`);
+// Stránka 404 — mimo pages/, aby se z ní nestala platná adresa
+fs.writeFileSync(path.join(BUILD, "404.html"), render(JSON.parse(fs.readFileSync(path.join(ND, "notfound.json"), "utf8"))));
+console.log(`prerender: ${n} stránek nového designu + 404 hotovo`);

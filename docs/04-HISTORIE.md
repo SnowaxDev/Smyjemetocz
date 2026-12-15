@@ -29,6 +29,10 @@
    Ověřeno lokálně (hydratace bez chyb, galerie 7 zakázek, průvodce 6 kroků, žádný POST na `/lead`, admin login, mobil)
    a na Vercel preview (`dpl_5pmvd6ZDLiCdA2eogaZBvGKYaM9z`, READY, předrenderované HTML).
 8. Znalostní dokumenty `CLAUDE.md` + `docs/` (tento soubor).
+9. **15. 12. 2026 — kontrola náhledu** (výsledky v `05-OTEVRENE-UKOLY.md`) a **stránka 404**: neznámé adresy dřív
+   vracely 200 s prázdnou SPA šablonou a přesměrovaly na úvod (soft 404 pro Google). Teď `notfound.json` →
+   předrenderované `build/404.html` se stavem 404 a `noindex`; `vercel.json` posílá na `app.html` jen `/admin…`;
+   `NdPage` místo `<Navigate to="/">` vykreslí stránku 404 i při přechodu v SPA. Design z tokenů + kontrastní vrstva.
 
 ## Důležitá rozhodnutí
 - Značkování ponecháno jako HTML data (ne ruční JSX) — přesná shoda s návrhem a bezpečné imperativní animace.

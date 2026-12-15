@@ -21,9 +21,6 @@ Zástupné texty jsou vidět návštěvníkům. Texty jsou v `frontend/src/novy-
 ## Technické
 - [ ] **Miniatury pro galerii:** `/api/portfolio` vrací ~17 MB base64 fotek. Přidat do backendu zmenšené náhledy
       (nebo endpoint s obrázkem po jednom) — zrychlí galerii hlavně na mobilu. Mění produkční backend → jen se souhlasem.
-- [ ] **Neexistující adresy vrací 200 a přesměrují na domů** (soft 404): `vercel.json` posílá vše ostatní na `app.html`,
-      `NdPage` pak dělá `<Navigate to="/">`. Lepší je vlastní stránka 404 se stavem 404 (statický `404.html` + úprava rewritů),
-      aby Google nehlásil soft 404.
 - [ ] `geo.region` je na všech stránkách `CZ-52` (Královéhradecký kraj); Pardubice jsou `CZ-53`, Semily a Jilemnice `CZ-51`
       — na stránkách těchto měst opravit, nebo nechat jako sídlo firmy (rozhodnout).
 - [ ] Ověřit Lighthouse skóre předrenderovaného webu (anonymní okno, bez rozšíření).
@@ -36,6 +33,7 @@ Zástupné texty jsou vidět návštěvníkům. Texty jsou v `frontend/src/novy-
 - [x] Celý nový design v Reactu, 31 stránek, předrenderování, testovací režim poptávek
 - [x] Oprava galerie (nebyl CORS)
 - [x] Vercel preview `novy-design`
+- [x] 15. 12. 2026 vlastní stránka 404 (dřív soft 404: neznámá adresa vracela 200 a přesměrovala na úvod) — viz `04-HISTORIE.md`
 - [x] 15. 12. 2026 kontrola náhledu (`dpl_4qKNu8d6AGy91e81Z18aYUxAGwmv`, commit `43ec2d9`): 31 stránek bez chyb v konzoli,
       bez rozbitých obrázků a přetékání (mobil i desktop), názvy měst sedí, žádné ceny / cizí barvy / chybějící diakritika,
       průvodce poptávkou 6 kroků v testovacím režimu, navigace a sitemap OK. Neověřeno z prostředí agenta: galerie

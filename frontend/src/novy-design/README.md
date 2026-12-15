@@ -10,6 +10,7 @@ Administrace (`/admin`) a backend zůstaly beze změny.
 | Soubor | Co dělá |
 | --- | --- |
 | `pages/<klíč>.json` | Jedna stránka: `title`, `head` (meta, canonical, JSON-LD), `css` (styly stránky + kontrast), `html` (obsah `<main>`). Každá stránka je vlastní chunk. |
+| `notfound.json` | Stránka 404 (stejný formát jako `pages/`, ale mimo ně, aby nebyla platnou adresou). Předrenderuje se do `build/404.html`. |
 | `shell.json` | Lišta nahoře, navigace, patička a ikona WhatsAppu (společné pro všechny stránky). |
 | `css/base.css`, `css/motion.css` | Design systém a animace (globální). |
 | `NdLayout.jsx` | Rámec webu + přechody mezi stránkami (interní `<a href="/…">` jdou přes React Router). |
@@ -22,7 +23,7 @@ Administrace (`/admin`) a backend zůstaly beze změny.
 ## Adresy
 
 `/`, `/sluzby`, `/pred-a-po`, `/poptavka`, `/o-nas`, `/kontakt`, `/gdpr`, `/cisteni/<město>` (24 měst) —
-stejné jako u původního webu. `/pred-a-po/<id>` přesměruje na galerii.
+stejné jako u původního webu. `/pred-a-po/<id>` přesměruje na galerii. Neznámá adresa → stránka 404 (stav 404, `noindex`).
 
 ## Poptávky — testovací × ostrý režim
 
