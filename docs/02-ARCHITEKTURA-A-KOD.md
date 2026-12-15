@@ -46,11 +46,13 @@ Struktura DOM je plochá jako v návrhu: `#root > .topbar, header.nav, main, foo
 - `src/index.js`: nejdřív načte data aktuální stránky, pak `hydrateRoot` (je-li předrenderováno), jinak `createRoot`.
 - **Pozor:** kolem veřejných stránek nesmí být `<Suspense>` (rozbije hydrataci, chyba React #418).
   `Suspense` je jen kolem líně načítané administrace (`Lazy` v `App.js`).
-- `vercel.json` přepisuje `/sluzby` → `/p/sluzby.html`, `/cisteni/:slug` → `/p/cisteni-:slug.html`, `/admin` a `/admin/*` → `/app.html`.
-  Cokoli jiného (i `/cisteni/<neexistující-město>`) Vercel obslouží `404.html` se stavem 404 — nový veřejný
-  SPA-only route proto vyžaduje vlastní přepis ve `vercel.json`, jinak na něj přímý vstup skončí na 404.
-  `vercel.json` má `"framework": null` — předvolba create-react-app by přidala vlastní záchyt všeho na
-  `index.html` (neznámé adresy by pak vracely úvod se stavem 200). Install/build/output jsou ve `vercel.json` ručně.
+- `vercel.json` používá explicitní `routes` (ne `rewrites`): hlavičky cache → přesměrování (`/novy-design…`, `/pred-a-po/:id`)
+  → `handle: filesystem` (existující soubory, `/` = `index.html`) → `/sluzby` apod. → `/p/<klíč>.html`,
+  `/cisteni/<slug>` → `/p/cisteni-<slug>.html` (s `check`, neexistující město propadne dál), `/admin…` → `/app.html`
+  → **vše ostatní `404.html` se stavem 404**.
+  Proč `routes`: projekt má ve Vercelu předvolbu create-react-app, která přidává vlastní záchyt všeho na `index.html`
+  (neznámé adresy by vracely úvod se stavem 200); `"framework": null` ve `vercel.json` ho u tohoto projektu neodstranil.
+  Nová veřejná adresa bez vlastního souboru = nová položka v `routes` před posledním pravidlem.
 
 ### Poptávky — testovací × ostrý režim
 `LIVE = hostname je smyjemeto.cz / www.smyjemeto.cz` nebo `REACT_APP_LEADS_LIVE=true`.

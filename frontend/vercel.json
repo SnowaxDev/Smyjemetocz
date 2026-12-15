@@ -4,34 +4,15 @@
   "installCommand": "yarn install",
   "buildCommand": "CI=false yarn build && node scripts/prerender.js",
   "outputDirectory": "build",
-  "redirects": [
-    { "source": "/novy-design", "destination": "/", "permanent": true },
-    { "source": "/novy-design/:path*", "destination": "/", "permanent": true },
-    { "source": "/pred-a-po/:id", "destination": "/pred-a-po", "permanent": true }
-  ],
-  "rewrites": [
-    { "source": "/sluzby", "destination": "/p/sluzby.html" },
-    { "source": "/pred-a-po", "destination": "/p/pred-a-po.html" },
-    { "source": "/poptavka", "destination": "/p/poptavka.html" },
-    { "source": "/o-nas", "destination": "/p/o-nas.html" },
-    { "source": "/kontakt", "destination": "/p/kontakt.html" },
-    { "source": "/gdpr", "destination": "/p/gdpr.html" },
-    { "source": "/cisteni/:slug", "destination": "/p/cisteni-:slug.html" },
-    { "source": "/admin", "destination": "/app.html" },
-    { "source": "/admin/:path*", "destination": "/app.html" }
-  ],
-  "headers": [
-    {
-      "source": "/assets/(.*)",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=2592000" }
-      ]
-    },
-    {
-      "source": "/static/(.*)",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
-      ]
-    }
+  "routes": [
+    {"src": "/assets/(.*)", "headers": {"Cache-Control": "public, max-age=2592000"}, "continue": true},
+    {"src": "/static/(.*)", "headers": {"Cache-Control": "public, max-age=31536000, immutable"}, "continue": true},
+    {"src": "/novy-design(?:/.*)?", "status": 308, "headers": {"Location": "/"}},
+    {"src": "/pred-a-po/[^/]+/?", "status": 308, "headers": {"Location": "/pred-a-po"}},
+    {"handle": "filesystem"},
+    {"src": "/(sluzby|pred-a-po|poptavka|o-nas|kontakt|gdpr)/?", "dest": "/p/$1.html"},
+    {"src": "/cisteni/([a-z0-9-]+)/?", "dest": "/p/cisteni-$1.html", "check": true},
+    {"src": "/admin(?:/.*)?", "dest": "/app.html"},
+    {"src": "/.*", "status": 404, "dest": "/404.html"}
   ]
 }
