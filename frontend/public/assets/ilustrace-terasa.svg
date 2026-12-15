@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="t">
+  <title id="t">Ilustrace: čištění terasy — vlevo prkna před čištěním, vpravo po čištění</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8F7FD"/>
+      <stop offset="1" stop-color="#CDEFFA"/>
+    </linearGradient>
+    <linearGradient id="clean" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E8EEF2"/>
+    </linearGradient>
+    <linearGradient id="dirty" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7C8C9A"/>
+      <stop offset="1" stop-color="#5D7488"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#0099DB"/>
+    </linearGradient>
+    <clipPath id="left"><rect x="0" y="0" width="400" height="600"/></clipPath>
+    <clipPath id="right"><rect x="400" y="0" width="400" height="600"/></clipPath>
+    <g id="planks">
+      <rect x="60" y="250" width="680" height="44" rx="22"/>
+      <rect x="60" y="306" width="680" height="44" rx="22"/>
+      <rect x="60" y="362" width="680" height="44" rx="22"/>
+      <rect x="60" y="418" width="680" height="44" rx="22"/>
+      <rect x="60" y="474" width="680" height="44" rx="22"/>
+    </g>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="690" cy="110" r="120" fill="#FFFFFF" opacity=".55"/>
+  <circle cx="110" cy="150" r="70" fill="#FFFFFF" opacity=".4"/>
+
+  <!-- stín pod terasou -->
+  <ellipse cx="400" cy="548" rx="330" ry="22" fill="#0A1F33" opacity=".08"/>
+
+  <!-- prkna PŘED (vlevo) -->
+  <g clip-path="url(#left)">
+    <use href="#planks" fill="url(#dirty)"/>
+    <g fill="#0A1F33" opacity=".22">
+      <circle cx="120" cy="272" r="9"/><circle cx="210" cy="330" r="13"/><circle cx="160" cy="386" r="7"/>
+      <circle cx="300" cy="438" r="11"/><circle cx="96" cy="496" r="12"/><circle cx="250" cy="500" r="6"/>
+      <circle cx="340" cy="282" r="6"/><circle cx="350" cy="380" r="9"/>
+    </g>
+    <g fill="#22D3EE" opacity=".25">
+      <circle cx="180" cy="268" r="5"/><circle cx="270" cy="392" r="6"/><circle cx="140" cy="446" r="5"/>
+    </g>
+  </g>
+
+  <!-- prkna PO (vpravo) -->
+  <g clip-path="url(#right)">
+    <use href="#planks" fill="url(#clean)"/>
+    <g fill="none" stroke="#0099DB" stroke-width="3" stroke-linecap="round" opacity=".18">
+      <path d="M440 272h120M600 328h100M460 384h90M590 440h120M450 496h110"/>
+    </g>
+    <!-- třpytky -->
+    <g fill="#22D3EE">
+      <path d="M640 220c3 14 7 18 21 21-14 3-18 7-21 21-3-14-7-18-21-21 14-3 18-7 21-21z"/>
+      <path d="M520 200c2 9 5 12 14 14-9 2-12 5-14 14-2-9-5-12-14-14 9-2 12-5 14-14z" opacity=".8"/>
+      <path d="M716 300c2 8 4 10 12 12-8 2-10 4-12 12-2-8-4-10-12-12 8-2 10-4 12-12z" opacity=".7"/>
+    </g>
+  </g>
+
+  <!-- dělicí linka s kulatou rukojetí (motiv před/po slideru) -->
+  <rect x="397" y="214" width="6" height="320" rx="3" fill="#FFFFFF"/>
+  <circle cx="400" cy="384" r="40" fill="#0099DB" stroke="#FFFFFF" stroke-width="8"/>
+  <path d="M388 372l-12 12 12 12M412 372l12 12-12 12" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- kapky vody -->
+  <g fill="url(#drop)">
+    <path d="M400 70c0 0 34 44 34 70a34 34 0 0 1-68 0c0-26 34-70 34-70z"/>
+    <path d="M330 140c0 0 18 23 18 37a18 18 0 0 1-36 0c0-14 18-37 18-37z" opacity=".85"/>
+    <path d="M472 150c0 0 15 19 15 30a15 15 0 0 1-30 0c0-11 15-30 15-30z" opacity=".75"/>
+  </g>
+  <path d="M386 118c-6 10-9 20-8 30" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+</svg>

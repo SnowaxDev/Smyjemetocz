@@ -5,18 +5,15 @@
 - [ ] **„Zavolejte mi“ na /kontakt** posílá město a adresu jako „Neuvedeno“ (backend je vyžaduje).
       Varianty: přidat do formuláře pole město + adresa, nebo v backendu povolit „callback“ poptávky bez adresy.
 
-## Obsah — doplnit před spuštěním na produkci (kontrola náhledu 15. 12. 2026)
-Zástupné texty jsou vidět návštěvníkům. Texty jsou v `frontend/src/novy-design/pages/<stránka>.json` → pole `html`.
-- [ ] **Domů (`index.json`):** tři prázdné recenze „Sem reálná recenze z Google č. 1–3“ / „Jméno zákazníka · obec“,
-      „Foto terasy před / po — zatím chybí“, „Foto: posudek na místě — zatím chybí“,
-      „Odkaz na recenze na Google doplníme, jakmile bude profil založený.“ → doplnit skutečné recenze a fotky,
-      nebo bloky do té doby skrýt.
-- [ ] **O nás (`o-nas.json`):** „Foto týmu / Dušana – zatím chybí“ + „Sem reálná fotka party na zakázce…“.
-- [ ] **Služby (`sluzby.json`):** chybí fotky fasády „před“, terasy (před / po) a cesty „před“.
-- [ ] **23 stránek měst** (všechna kromě Dvora Králové): „Ukázka z naší zakázky ve Dvoře Králové nad Labem.
-      Fotky z [města] doplníme.“ — buď doplnit fotky z daného města, nebo větu přeformulovat (bez „doplníme“).
-- [ ] **Domů:** dlaždice „0 Kč · posudek zdarma“ — jediné „Kč“ na webu; zvážit „Zdarma · posudek“ (pravidlo bez cen).
-- [ ] **GDPR (`gdpr.json`):** „Poslední aktualizace: prosinec 2025“ — zkontrolovat a aktualizovat datum.
+## Obsah (kontrola náhledu 15. 12. 2026)
+- [x] Zástupné texty odstraněné (15. 12. 2026): prázdné recenze na úvodu pryč (zůstala výzva „Byli jsme u vás?“),
+      terasa = ilustrace `assets/ilustrace-terasa.svg` (úvod + služby), krok „Posudek zdarma“ = fotka z dronu,
+      O nás = karta hodnot místo fotky týmu, Služby bez karet „před — zatím chybí“, města a galerie bez „doplníme“,
+      „0 Kč“ → „Zdarma“.
+- [ ] **Až budou podklady:** skutečné recenze z Google (sekce „Recenze“ na úvodu — vrátit karty jen se skutečnými texty),
+      fotka týmu / Dušana na O nás, fotky terasy, fasády a cesty „před“, fotky ze zakázek v jednotlivých městech.
+      Nikdy nevymýšlet recenze ani nepoužívat cizí fotky jako vlastní.
+- [ ] **GDPR (`gdpr.json`):** „Poslední aktualizace: prosinec 2025“ — zkontrolovat obsah a případně aktualizovat datum.
 
 ## Technické
 - [ ] **Miniatury pro galerii:** `/api/portfolio` vrací ~17 MB base64 fotek. Přidat do backendu zmenšené náhledy
