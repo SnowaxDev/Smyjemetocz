@@ -49,6 +49,8 @@ Struktura DOM je plochá jako v návrhu: `#root > .topbar, header.nav, main, foo
 - `vercel.json` přepisuje `/sluzby` → `/p/sluzby.html`, `/cisteni/:slug` → `/p/cisteni-:slug.html`, `/admin` a `/admin/*` → `/app.html`.
   Cokoli jiného (i `/cisteni/<neexistující-město>`) Vercel obslouží `404.html` se stavem 404 — nový veřejný
   SPA-only route proto vyžaduje vlastní přepis ve `vercel.json`, jinak na něj přímý vstup skončí na 404.
+  `vercel.json` má `"framework": null` — předvolba create-react-app by přidala vlastní záchyt všeho na
+  `index.html` (neznámé adresy by pak vracely úvod se stavem 200). Install/build/output jsou ve `vercel.json` ručně.
 
 ### Poptávky — testovací × ostrý režim
 `LIVE = hostname je smyjemeto.cz / www.smyjemeto.cz` nebo `REACT_APP_LEADS_LIVE=true`.
