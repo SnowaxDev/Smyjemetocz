@@ -36,6 +36,9 @@
    Vercel: předvolba create-react-app přidávala záchyt na `index.html` → `vercel.json` převeden na explicitní `routes`.
 10. **15. 12. 2026 — zástupné texty pryč** (viz `05-OTEVRENE-UKOLY.md`); recenze se nevymýšlejí, chybějící fotky
     nahrazeny skutečnými fotkami ze zakázek nebo ilustrací v barvách značky.
+11. **15. 12. 2026 — nové logo (směr A „Střecha v kapce“)** vybrané majitelem ze tří návrhů (A střecha v kapce,
+    B obrysová linka, C vlna). Čistší symbol čitelný i v 16 px, sjednocený wordmark; vyměněno na webu, ve faviconě,
+    ikonách aplikace, cloně přechodu i v administraci.
 
 ## Důležitá rozhodnutí
 - Značkování ponecháno jako HTML data (ne ruční JSX) — přesná shoda s návrhem a bezpečné imperativní animace.

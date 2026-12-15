@@ -16,7 +16,14 @@ Neprodáváme „čištění“, prodáváme proměnu špinavé → čisté. Pro
    bílá, mlha `#E8EEF2`, slate `#5D7488`. **Nikdy zelená ani oranžová.** WhatsApp `#25D366` jen u WA tlačítka.
 6. Písma: **Montserrat** 700/800/900 (+ kurzíva 800/900) na nadpisy, **Inter** 400/500/600 na text.
 7. Tvarosloví: kulaté — pilulky, kruhy, vlnité předěly sekcí (živé animované vlny). Žádné ostré hrany/diagonály.
-8. Logo: **kapka + dům** (SVG `frontend/public/assets/logo-znacka.svg`), wordmark `smyje**meto**.cz`.
+8. Logo (od 15. 12. 2026 směr **A „Střecha v kapce“**): kapka s přechodem tyrkys `#22D3EE` → modrá `#0099DB` → `#0077B6`,
+   uvnitř bílá zaoblená střecha a malá kapka jako dveře. Wordmark `smyje**meto**.cz` — Montserrat 800, prostrkání −0,035 em,
+   „meto“ modře (na tmavém tyrkysově), „.cz“ menší (0,66 em, 600, šedá).
+   Soubory: `public/assets/logo-znacka.svg` (barevná značka, favicon), `favicon.svg`, `logo-ikona.svg` (ikona aplikace:
+   bílá značka na přechodu modrá → navy) a z ní `apple-touch-icon.png` + `icon-512.png`; inline v `src/novy-design/shell.json`
+   (hlavička, patička); bílá verze pro clonu přechodu `src/novy-design/css/logo-znacka.svg`; administrace `components/Logo.jsx`.
+   Pravidla: ochranná zóna kolem značky aspoň výška „dveří“; nejmenší velikost 16 px (favicona); na tmavém pozadí barevná
+   značka + bílý text, na modrém pozadí bílá značka; jednobarevně (razítko, polep) celá kapka v navy s bílou střechou.
 9. Kontrast WCAG AA — pravidla barev podle pozadí bloku jsou v CSS „kontrast“ (přidané na konec CSS každé stránky):
    na modré ploše běžný text navy, velké nadpisy bílé; na navy text bílý, zvýraznění tyrkys;
    na světlých plochách zvýraznění tmavší modrá.

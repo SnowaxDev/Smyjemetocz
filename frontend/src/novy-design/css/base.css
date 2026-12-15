@@ -187,9 +187,9 @@ main>section:first-of-type .reveal{opacity:1}
 /* ---------- Logo (značka + wordmark textem, jako na živém webu) ---------- */
 .logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
 .logo img,.logo .logo-mark{height:40px;width:40px;flex:0 0 auto}
-.logo-word{font-family:var(--font-display);font-weight:800;font-size:21px;letter-spacing:-.02em;color:var(--ink)}
+.logo-word{font-family:var(--font-display);font-weight:800;font-size:21px;letter-spacing:-.035em;color:var(--ink);white-space:nowrap}
 .logo-word b{color:var(--blue);font-weight:800}
-.logo-word i{font-style:normal;color:var(--slate)}
+.logo-word i{font-style:normal;color:var(--slate);font-weight:600;font-size:.66em;letter-spacing:0;margin-left:1px}
 .logo--inv .logo-word{color:#fff}
 .logo--inv .logo-word i{color:var(--mist)}
 .logo--inv .logo-word b,.block--ink .logo-word b,.footer .logo-word b{color:var(--aqua)}

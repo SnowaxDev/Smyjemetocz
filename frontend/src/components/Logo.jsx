@@ -2,8 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 /**
- * Brand mark — pressure-washer nozzle spraying inside a ring (smyjemeto.cz).
- * Sits on a rounded blue badge so it stays legible at small sizes.
+ * Značka Smyjemeto (logo A „Střecha v kapce“): bílá kapka se střechou a malou kapkou jako dveřmi
+ * na zaobleném odznaku modrá → navy. Stejný symbol jako na webu (src/novy-design/shell.json).
  */
 export function LogoMark({ className = "w-9 h-9" }) {
   return (
@@ -15,19 +15,11 @@ export function LogoMark({ className = "w-9 h-9" }) {
         </linearGradient>
       </defs>
       <rect width="40" height="40" rx="12" fill="url(#smBadge)" />
-      {/* ring */}
-      <circle cx="20" cy="20" r="10.5" fill="none" stroke="#ffffff" strokeWidth="2.3" opacity="0.95" />
-      {/* nozzle / lance */}
-      <rect x="22.6" y="8.4" width="3.4" height="10" rx="1.7" fill="#ffffff" transform="rotate(38 24.3 13.4)" />
-      {/* spray fan */}
-      <g stroke="#22D3EE" strokeWidth="1.5" strokeLinecap="round">
-        <line x1="20" y1="20" x2="11.5" y2="22.5" />
-        <line x1="20" y1="20" x2="12" y2="26" />
-        <line x1="20" y1="20" x2="14" y2="29" />
+      <g transform="translate(20 20.4) scale(.6) translate(-24 -24.6)">
+        <path d="M22.7 5.2Q24 3.6 25.3 5.2C30.4 11.4 39 21.6 39 29.6A15 15 0 0 1 9 29.6C9 21.6 17.6 11.4 22.7 5.2Z" fill="#ffffff" />
+        <path d="M14.8 31.6L24 23.4l9.2 8.2" fill="none" stroke="#0099DB" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M24 30.4c0 0 3.1 3.7 3.1 5.8a3.1 3.1 0 0 1-6.2 0c0-2.1 3.1-5.8 3.1-5.8z" fill="#0099DB" />
       </g>
-      {/* droplets */}
-      <circle cx="10.8" cy="20.6" r="1.2" fill="#22D3EE" />
-      <circle cx="12.6" cy="29.6" r="1" fill="#22D3EE" />
     </svg>
   );
 }
