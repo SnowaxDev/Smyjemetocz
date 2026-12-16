@@ -3,9 +3,9 @@
 ## Větve a zálohy
 | Ref | Commit | Popis |
 |---|---|---|
-| `main` | `d07253c` | živý web, starý design — **nesahat bez souhlasu majitele** |
+| `main` | `52ba13b` | **živý web, nový design** (produkce od 16. 12. 2026) — **nesahat bez souhlasu majitele** |
 | `zaloha/stary-design`, tag `zaloha-stary-design` | `d07253c` | záloha starého designu |
-| `novy-design` | `d021bf4`+ | nový design v Reactu (kandidát na produkci) |
+| `novy-design` | `52ba13b`+ | vývojová větev nového designu; přes náhled a se souhlasem do `main` |
 | `redesign-nahled` | `0c96234` | statický náhled nového designu na `/novy-design/` (historický) |
 
 Návrat ke starému designu kdykoli: `git checkout zaloha-stary-design` (nebo nasadit tuto větev).
@@ -31,7 +31,16 @@ Free plán: po nečinnosti spí, první požadavek trvá až ~1 min.
   s pravidly z `vercel.json`.
 - V dev režimu (StrictMode) se efekty spouští 2×; inicializace v `runtime/*` jsou na to připravené (guardy).
 
-## Přechod nového designu na produkci (checklist — jen se souhlasem majitele)
+## Produkce (stav 16. 12. 2026)
+- Živě: `dpl_CQjb4YwjqWwc7iC5cLES3rEeH21H` (commit `52ba13b`, větev `main`) na `www.smyjemeto.cz`, `smyjemeto.cz` → 308 na www.
+- Pozor: 14. 12. byl na produkci ručně povýšen ranný stav `novy-design` (`dpl_ApBHbZsoSFkDezzfbkAxRF4zJa1x`, `d021bf4`),
+  i když `main` byl ještě starý design. Produkce se tedy nemusí shodovat s `main` — vždy ověřit `get_deployment www.smyjemeto.cz`.
+- Nasazení na produkci: posunout `main`, pak Vercel API `create_deployment` s `gitSource` (`ref: main`, `sha`) a `target: production`
+  (git push do `main` deploy sám nespustil). Nový build, ne povýšení náhledu — kvůli produkčním proměnným prostředí.
+- Návrat: `request_rollback` na `dpl_ApBHbZsoSFkDezzfbkAxRF4zJa1x` (nový design 14. 12.) nebo na `dpl_9mrvhrrpwafGwMxn2KtZnkXGGLLY`
+  (starý design, `d07253c`); případně nasadit tag `zaloha-stary-design`.
+
+## Přechod nového designu na produkci (checklist — hotovo 16. 12. 2026)
 1. Projít náhled `…-git-novy-design-…` na mobilu i desktopu, otestovat galerii a oba formuláře (v testovacím režimu).
 2. Rozhodnout otevřené body z `05-OTEVRENE-UKOLY.md` (hlavně „Zavolejte mi“ a miniatury galerie).
 3. Merge `novy-design` → `main` (PR), Vercel nasadí produkci. Backend se nemění.

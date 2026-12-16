@@ -22,11 +22,11 @@ Dvůr Králové nad Labem a okolí. Provozovatel Dušan Macháček, IČO 2488922
 7. Všechno kulaté (velké rádiusy, pilulky, vlny) — žádné ostré hrany a diagonály.
 8. Původní design se nemaže — je zálohovaný (viz níže).
 
-## Větve (stav k 14. 12. 2026)
+## Větve (stav k 16. 12. 2026)
 | Větev / tag | Co obsahuje |
 |---|---|
-| `main` | **živý web** se starým designem (nesahat) |
-| `novy-design` | **nový design převedený do Reactu** — kandidát na produkci |
+| `main` | **živý web — nový design** (na produkci od 16. 12. 2026, commit `52ba13b`; nesahat bez „ano“) |
+| `novy-design` | vývojová větev nového designu (= `main` k 16. 12. 2026); změny sem → náhled → se souhlasem do `main` |
 | `zaloha/stary-design` + tag `zaloha-stary-design` | záloha starého designu (= `main` před převodem) |
 | `redesign-nahled` | starší statický náhled nového designu na `/novy-design/` |
 

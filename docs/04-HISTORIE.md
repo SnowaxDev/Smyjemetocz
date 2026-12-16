@@ -39,6 +39,9 @@
 11. **15. 12. 2026 — nové logo (směr A „Střecha v kapce“)** vybrané majitelem ze tří návrhů (A střecha v kapce,
     B obrysová linka, C vlna). Čistší symbol čitelný i v 16 px, sjednocený wordmark; vyměněno na webu, ve faviconě,
     ikonách aplikace, cloně přechodu i v administraci.
+12. **16. 12. 2026 — nový design na produkci** na pokyn majitele: `main` posunut na `52ba13b` (fast-forward, backend beze změny),
+    produkční deploy `dpl_CQjb4YwjqWwc7iC5cLES3rEeH21H` přes Vercel API. Ověřeno na www (31 stránek, 404, nové logo,
+    sitemap, robots, bez noindex, `smyjemeto.cz` → www). Poptávky na produkční doméně jdou ostře.
 
 ## Důležitá rozhodnutí
 - Značkování ponecháno jako HTML data (ne ruční JSX) — přesná shoda s návrhem a bezpečné imperativní animace.
