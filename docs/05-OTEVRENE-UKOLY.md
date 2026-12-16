@@ -13,7 +13,7 @@
 - [ ] **Až budou podklady:** skutečné recenze z Google (sekce „Recenze“ na úvodu — vrátit karty jen se skutečnými texty),
       fotka týmu / Dušana na O nás, fotky terasy, fasády a cesty „před“, fotky ze zakázek v jednotlivých městech.
       Nikdy nevymýšlet recenze ani nepoužívat cizí fotky jako vlastní.
-- [ ] **GDPR (`gdpr.json`):** „Poslední aktualizace: prosinec 2025“ — zkontrolovat obsah a případně aktualizovat datum.
+- [x] **GDPR (`gdpr.json`):** datum aktualizace změněno na „prosinec 2026“ (16. 12. 2026, na pokyn majitele).
 
 ## Technické
 - [ ] **Miniatury pro galerii:** `/api/portfolio` vrací ~17 MB base64 fotek. Přidat do backendu zmenšené náhledy
