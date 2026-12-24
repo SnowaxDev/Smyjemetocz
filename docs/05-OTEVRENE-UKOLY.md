@@ -26,6 +26,7 @@
 - [ ] Cookie lišta: nový design ji nemá → GA4 běží jen bez cookies. Pokud bude potřeba měření s cookies, doplnit lištu.
 
 ## Hotovo (pro kontext)
+- [x] 24. 12. 2026 mobilní menu + hlavička do 320 px + pojistky pro iOS ≤ 15
 - [x] 16. 12. 2026 nový design na produkci (`main` = `52ba13b`, deploy `dpl_CQjb4YwjqWwc7iC5cLES3rEeH21H`), ověřeno na www
 - [x] Záloha starého designu (tag + větev)
 - [x] Celý nový design v Reactu, 31 stránek, předrenderování, testovací režim poptávek

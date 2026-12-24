@@ -169,7 +169,9 @@ export function initPage(main) {
   if (hero && !RM) {
     hero.querySelectorAll('.mo-canvas').forEach((c) => c.remove());
     const cv = document.createElement('canvas'); cv.className = 'mo-canvas'; cv.setAttribute('aria-hidden', 'true'); hero.appendChild(cv);
-    const ctx = cv.getContext('2d'); let W = 0, H = 0; const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const ctx = cv.getContext('2d'); let W = 0, H = 0;
+    // Starší Safari (iOS ≤ 15) nemá roundRect — náhrada obdélníkem, ať animace nespadne
+    if (ctx && !ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); }; const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const size = () => { const r = hero.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     size(); S.on(window, 'resize', size);
     const P = [], R = []; let jet = null, running = false;

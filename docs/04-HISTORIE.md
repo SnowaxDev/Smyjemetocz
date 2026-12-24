@@ -42,6 +42,10 @@
 12. **16. 12. 2026 — nový design na produkci** na pokyn majitele: `main` posunut na `52ba13b` (fast-forward, backend beze změny),
     produkční deploy `dpl_CQjb4YwjqWwc7iC5cLES3rEeH21H` přes Vercel API. Ověřeno na www (31 stránek, 404, nové logo,
     sitemap, robots, bez noindex, `smyjemeto.cz` → www). Poptávky na produkční doméně jdou ostře.
+13. **24. 12. 2026 — oprava mobilní verze:** pod 1024 px chybělo menu (odkazy `.nav-links` byly skryté bez náhrady),
+   takže na telefonu nešlo přejít na Služby, Před/Po, O nás ani Kontakt. Přidáno mobilní menu (hamburger v `shell.json`,
+   panel `.nav-mob` s odkazy, „Zavolat“ a WhatsApp; ovládání v `NdLayout.jsx`), hlavička zhuštěná tak, aby se vešla
+   od 320 px. Pojistky pro starší Safari (iOS ≤ 15): `overflow-x:clip` nahrazeno přes `@supports`, `ctx.roundRect` doplněno.
 
 ## Důležitá rozhodnutí
 - Značkování ponecháno jako HTML data (ne ruční JSX) — přesná shoda s návrhem a bezpečné imperativní animace.

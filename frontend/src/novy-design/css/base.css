@@ -265,3 +265,51 @@ p,li,dd,figcaption{text-wrap:pretty}
   .nav-logo .logo-word{font-size:15px}
   .nav-logo .logo-word i{display:none}
 }
+
+/* ---------- Mobilní menu (pod 1024 px; na desktopu je .nav-links) ---------- */
+.nav-burger{display:inline-grid;place-items:center;flex:0 0 auto;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--mist);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s var(--ease)}
+.nav-burger:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.nav-burger-i,.nav-burger-i::before,.nav-burger-i::after{display:block;width:18px;height:2.5px;border-radius:2px;background:currentColor;transition:transform .25s var(--ease),opacity .2s}
+.nav-burger-i{position:relative}
+.nav-burger-i::before,.nav-burger-i::after{content:"";position:absolute;left:0}
+.nav-burger-i::before{top:-6px}
+.nav-burger-i::after{top:6px}
+.nav.is-open .nav-burger{background:var(--ink);color:#fff}
+.nav.is-open .nav-burger-i{background:transparent}
+.nav.is-open .nav-burger-i::before{transform:translateY(6px) rotate(45deg)}
+.nav.is-open .nav-burger-i::after{transform:translateY(-6px) rotate(-45deg)}
+.nav-mob{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border-radius:0 0 var(--r-xl) var(--r-xl);box-shadow:var(--sh-lg);padding:8px 20px 24px;max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+.nav.is-open .nav-mob{display:block;animation:nav-mob-in .22s var(--ease)}
+@keyframes nav-mob-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.nav-mob-links{list-style:none;margin:0;padding:0}
+.nav-mob-links li+li{border-top:1px solid var(--mist)}
+.nav-mob-links a{display:flex;align-items:center;min-height:54px;font-family:var(--font-display);font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
+.nav-mob-links a[aria-current]{color:var(--blue)}
+.nav-mob-cta{display:grid;gap:10px;margin-top:12px}
+.nav-mob-cta .btn{width:100%;white-space:normal;text-align:center}
+@media (min-width:1024px){.nav-burger,.nav-mob,.nav.is-open .nav-mob{display:none}}
+@media (max-width:359px){.nav-burger{width:40px;height:40px}}
+
+/* Starší Safari (iOS ≤ 15) neumí overflow-x:clip — ozdoby by roztáhly stránku do strany */
+@supports not (overflow-x:clip){
+  html{overflow-x:hidden}
+  .cta-deco,.cta-drops,.svc .drop{display:none!important}
+}
+/* Hlavička na telefonu: logo + „Posudek zdarma“ + menu se musí vejít až do 320 px */
+@media (max-width:1023px){.nav-cta{gap:10px}}
+@media (max-width:479px){
+  .nav .container.nav-in{padding-inline:16px}
+  .nav-in{gap:8px}
+  .nav-cta{gap:8px}
+  .nav-cta .btn{padding:10px 13px;font-size:11.5px;letter-spacing:.03em}
+}
+@media (max-width:399px){.nav-logo .logo-word i{display:none}}
+@media (max-width:359px){
+  .nav .container.nav-in{padding-inline:12px}
+  .nav-logo .logo-mark{width:28px;height:28px}
+  .nav-logo .logo-word{font-size:15px}
+  .nav-cta .btn{padding:9px 10px;font-size:11px;letter-spacing:0}
+  .nav-cta{gap:6px}
+}
+@media (min-width:360px) and (max-width:374px){.nav-cta .btn{padding-inline:11px}}
+@media (max-width:359px){.nav-logo .logo-word{font-size:14px}.nav-cta .btn{padding:9px 9px;font-size:10.5px}.nav-cta,.nav-in{gap:5px}}

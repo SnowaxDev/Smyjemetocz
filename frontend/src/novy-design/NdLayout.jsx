@@ -53,9 +53,43 @@ export default function NdLayout() {
     return () => { document.removeEventListener("click", onClick); document.removeEventListener("pointerover", onOver); };
   }, [navigate]);
 
+  // Mobilní menu (hamburger): otevřít/zavřít, zavřít po výběru, klávesou Esc a kliknutím mimo
+  useEffect(() => {
+    const nav = document.querySelector("header.nav");
+    const btn = nav && nav.querySelector(".nav-burger");
+    if (!btn) return undefined;
+    const set = (open) => {
+      nav.classList.toggle("is-open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "Zavřít menu" : "Otevřít menu");
+    };
+    const onDoc = (e) => {
+      if (e.target.closest(".nav-burger")) { set(!nav.classList.contains("is-open")); return; }
+      if (!nav.classList.contains("is-open")) return;
+      if (e.target.closest(".nav-mob a") || !e.target.closest("header.nav")) set(false);
+    };
+    const onKey = (e) => { if (e.key === "Escape" && nav.classList.contains("is-open")) { set(false); btn.focus(); } };
+    const mq = window.matchMedia("(min-width:1024px)");
+    const onMq = () => { if (mq.matches) set(false); };
+    document.addEventListener("click", onDoc);
+    document.addEventListener("keydown", onKey);
+    mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
+    return () => {
+      document.removeEventListener("click", onDoc);
+      document.removeEventListener("keydown", onKey);
+      mq.removeEventListener ? mq.removeEventListener("change", onMq) : mq.removeListener(onMq);
+    };
+  }, []);
+
   // Aktivní položka menu
   useEffect(() => {
-    document.querySelectorAll(".nav-links a").forEach((a) => {
+    const nav = document.querySelector("header.nav");
+    if (nav && nav.classList.contains("is-open")) {
+      nav.classList.remove("is-open");
+      const b = nav.querySelector(".nav-burger");
+      if (b) { b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-label", "Otevřít menu"); }
+    }
+    document.querySelectorAll(".nav-links a, .nav-mob-links a").forEach((a) => {
       if (a.getAttribute("href") === pathname) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
