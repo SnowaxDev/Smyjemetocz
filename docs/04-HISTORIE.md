@@ -46,6 +46,9 @@
    takže na telefonu nešlo přejít na Služby, Před/Po, O nás ani Kontakt. Přidáno mobilní menu (hamburger v `shell.json`,
    panel `.nav-mob` s odkazy, „Zavolat“ a WhatsApp; ovládání v `NdLayout.jsx`), hlavička zhuštěná tak, aby se vešla
    od 320 px. Pojistky pro starší Safari (iOS ≤ 15): `overflow-x:clip` nahrazeno přes `@supports`, `ctx.roundRect` doplněno.
+14. **27. 12. 2026 — Safari (iPhone): obří karty služeb na úvodu.** Položky mřížky `.svc-grid` měly výchozí
+   `min-width:auto` a WebKit do ní započítal plnou šířku fotky (1600 px) → karta širší než displej, místo obsahu šedá plocha.
+   Oprava v `pages/index.json`: `minmax(0,1fr)` + `min-width:0`. Ověřeno v Playwright WebKit (iPhone 15) na všech 31 stránkách.
 
 ## Důležitá rozhodnutí
 - Značkování ponecháno jako HTML data (ne ruční JSX) — přesná shoda s návrhem a bezpečné imperativní animace.
